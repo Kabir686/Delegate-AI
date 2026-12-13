@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUN Sparring Partner</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --card: #1a2332;
+      --border: #2d3a4f;
+      --text: #e8eef6;
+      --muted: #8b9bb4;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
+    h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+    .tagline { color: var(--muted); margin-bottom: 2rem; }
+    .tabs {
+      display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+    }
+    .tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0.3rem; }
+    input, textarea, select {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 0.75rem;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 140px; resize: vertical; }
+    button {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .result {
+      margin-top: 1.5rem;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      max-height: 500px;
+      overflow: auto;
+    }
+    .hidden { display: none; }
+    .error { color: #f87171; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>MUN Sparring Partner</h1>
+    <p class="tagline">The AI argues. The student thinks.</p>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="analyse">Opposing Delegate</button>
+      <button class="tab" data-tab="research">Research Checker</button>
+      <button class="tab" data-tab="score">Chair Score</button>
+    </div>
+
+    <!-- Analyse -->
+    <div id="analyse" class="panel">
+      <label>Your country</label>
+      <input id="a-country" placeholder="Egypt" />
+      <label>Opponent</label>
+      <input id="a-opponent" placeholder="Ethiopia" />
+      <label>Committee</label>
+      <input id="a-committee" placeholder="Security Council" />
+      <label>Topic</label>
+      <input id="a-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
+      <label>Speech</label>
+      <textarea id="a-speech" placeholder="Paste your opening speech here..."></textarea>
+      <button onclick="runAnalyse()">Find weak points</button>
+      <div id="analyse-result" class="result hidden"></div>
+    </div>
+
+    <!-- Research -->
+    <div id="research" class="panel hidden">
+      <label>Your country</label>
+      <input id="r-country" placeholder="Egypt" />
+      <label>Committee</label>
+      <input id="r-committee" placeholder="Security Council" />
+      <label>Topic</label>
+      <input id="r-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
+      <label>Position paper</label>
+      <textarea id="r-paper" placeholder="Paste your position paper here..."></textarea>
+      <button onclick="runResearch()">Check claims</button>
+      <div id="research-result" class="result hidden"></div>
+    </div>
+
+    <!-- Score -->
+    <div id="score" class="panel hidden">
+      <label>Your country</label>
+      <input id="s-country" placeholder="Egypt" />
+      <label>Committee</label>
+      <input id="s-committee" placeholder="Security Council" />
+      <label>Topic</label>
+      <input id="s-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
+      <label>Other countries (comma separated)</label>
+      <input id="s-others" placeholder="Ethiopia, Sudan, United States" />
+      <label>Session history (JSON array of messages)</label>
+      <textarea id="s-history" placeholder='[{"role":"user","content":"[Opening speech]: ..."}]'></textarea>
+      <button onclick="runScore()">Score session</button>
+      <div id="score-result" class="result hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.add("hidden"));
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.remove("hidden");
+      });
+    });
+
+    async function call(endpoint, body, resultId) {
+      const el = document.getElementById(resultId);
+      el.classList.remove("hidden", "error");
+      el.textContent = "Running...";
+      try {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+        el.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        el.classList.add("error");
+        el.textContent = "Error: " + err.message;
+      }
+    }
+
+    function runAnalyse() {
+      call("/analyse", {
+        speech: document.getElementById("a-speech").value,
+        country: document.getElementById("a-country").value,
+        opponent: document.getElementById("a-opponent").value,
+        committee: document.getElementById("a-committee").value,
+        topic: document.getElementById("a-topic").value
+      }, "analyse-result");
+    }
+
+    function runResearch() {
+      call("/research", {
+        paper: document.getElementById("r-paper").value,
+        country: document.getElementById("r-country").value,
+        committee: document.getElementById("r-committee").value,
+        topic: document.getElementById("r-topic").value
+      }, "research-result");
+    }
+
+    function runScore() {
+      let history;
+      try {
+        history = JSON.parse(document.getElementById("s-history").value || "[]");
+      } catch {
+        document.getElementById("score-result").classList.remove("hidden");
+        document.getElementById("score-result").classList.add("error");
+        document.getElementById("score-result").textContent = "Invalid JSON in history";
+        return;
+      }
+      call("/score", {
+        country: document.getElementById("s-country").value,
+        committee: document.getElementById("s-committee").value,
+        topic: document.getElementById("s-topic").value,
+        other_countries: document.getElementById("s-others").value,
+        history
+      }, "score-result");
+    }
+  </script>
+</body>
+</html>
