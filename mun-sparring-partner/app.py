@@ -1,11 +1,13 @@
 """
 app.py - FastAPI entrypoint for Vercel deployment.
 
-Exposes the three agents as HTTP endpoints.
-The original CLI agents remain fully functional via main.py.
+Serves a simple web UI at / and keeps the API endpoints.
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from chair import load_rubric, score_session
@@ -18,6 +20,9 @@ app = FastAPI(
     version=AGENT_VERSION,
     description="The AI argues. The student thinks.",
 )
+
+HERE = Path(__file__).parent
+HTML = (HERE / "index.html").read_text(encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -44,21 +49,15 @@ class ScoreRequest(BaseModel):
     committee: str
     topic: str
     other_countries: str = ""
-    history: list[dict]  # [{"role": "...", "content": "..."}, ...]
+    history: list[dict]
 
 
 # ---------------------------------------------------------------------------
-# Endpoints
+# Web UI
 # ---------------------------------------------------------------------------
-@app.get("/")
+@app.get("/", response_class=HTMLResponse)
 def root():
-    return {
-        "message": "MUN Sparring Partner",
-        "version": AGENT_VERSION,
-        "status": "running",
-        "agents": ["opposing_delegate", "chair", "research_checker"],
-        "docs": "/docs",
-    }
+    return HTML
 
 
 @app.get("/health")
@@ -66,6 +65,9 @@ def health():
     return {"status": "ok", "version": AGENT_VERSION}
 
 
+# ---------------------------------------------------------------------------
+# API endpoints
+# ---------------------------------------------------------------------------
 @app.post("/analyse")
 def analyse(req: AnalyseRequest):
     """Step 1 of Opposing Delegate: find weak points in a speech."""
