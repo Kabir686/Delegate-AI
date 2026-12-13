@@ -20,7 +20,7 @@
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
     }
     .container { max-width: 900px; margin: 0 auto; padding: 2rem 1rem; }
     h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
@@ -67,41 +67,19 @@
       margin-top: 1rem;
     }
     button:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
     .result {
       margin-top: 1.5rem;
       background: #0d1117;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 1rem 1.25rem;
+      padding: 1.25rem 1.5rem;
     }
     .hidden { display: none; }
     .error { color: #f87171; }
-    .card {
-      background: #111827;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.9rem 1rem;
-      margin-bottom: 0.75rem;
-    }
-    .card strong { color: #93c5fd; }
-    .muted { color: var(--muted); font-size: 0.9rem; }
-    .score-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 0.4rem 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .total {
-      font-size: 1.15rem;
-      font-weight: 600;
-      margin-top: 0.75rem;
-    }
-    pre.report {
-      white-space: pre-wrap;
-      font-family: inherit;
-      margin: 0;
-    }
+    .result h3 { margin-top: 0; }
+    .result p { margin: 0.6rem 0; }
+    .point { margin-bottom: 1.1rem; }
+    .report { white-space: pre-wrap; font-family: inherit; }
   </style>
 </head>
 <body>
@@ -115,7 +93,6 @@
       <button class="tab" data-tab="score">Chair Score</button>
     </div>
 
-    <!-- Analyse -->
     <div id="analyse" class="panel">
       <label>Your country</label>
       <input id="a-country" placeholder="Egypt" />
@@ -131,7 +108,6 @@
       <div id="analyse-result" class="result hidden"></div>
     </div>
 
-    <!-- Research -->
     <div id="research" class="panel hidden">
       <label>Your country</label>
       <input id="r-country" placeholder="Egypt" />
@@ -145,7 +121,6 @@
       <div id="research-result" class="result hidden"></div>
     </div>
 
-    <!-- Score -->
     <div id="score" class="panel hidden">
       <label>Your country</label>
       <input id="s-country" placeholder="Egypt" />
@@ -186,7 +161,7 @@
     function showLoading(id) {
       const el = document.getElementById(id);
       el.classList.remove("hidden", "error");
-      el.innerHTML = "Running...";
+      el.textContent = "Running...";
     }
 
     function showError(id, msg) {
@@ -207,16 +182,18 @@
           topic: document.getElementById("a-topic").value
         });
         const points = data.weak_points || [];
-        let html = `<h3>Weak points (${points.length})</h3>`;
-        if (!points.length) html += "<p>No weak points returned.</p>";
-        points.forEach((p, i) => {
-          html += `
-            <div class="card">
-              <strong>${i + 1}. "${p.quote || ""}"</strong>
-              <p><span class="muted">Problem:</span> ${p.problem || ""}</p>
-              <p><span class="muted">Attack:</span> ${p.attack || ""}</p>
-            </div>`;
-        });
+        let html = `<h3>Weak points found</h3>`;
+        if (!points.length) {
+          html += "<p>No weak points were returned.</p>";
+        } else {
+          points.forEach((p, i) => {
+            html += `
+              <div class="point">
+                <p><strong>${i + 1}.</strong> The phrase “${p.quote || ""}” is weak because ${p.problem || "it needs more support"}.</p>
+                <p>An opposing delegate would ask: ${p.attack || ""}</p>
+              </div>`;
+          });
+        }
         document.getElementById("analyse-result").innerHTML = html;
       } catch (err) {
         showError("analyse-result", err.message);
@@ -232,11 +209,25 @@
           committee: document.getElementById("r-committee").value,
           topic: document.getElementById("r-topic").value
         });
-        const report = data.report || "";
+        const claims = data.claims || [];
         const coverage = data.source_coverage;
-        document.getElementById("research-result").innerHTML =
-          `<h3>Research check${coverage != null ? ` — ${coverage}% sourced` : ""}</h3>` +
-          `<pre class="report">${report.replace(/</g, "&lt;")}</pre>`;
+        let html = `<h3>Research check</h3>`;
+        if (coverage != null) {
+          html += `<p>Source coverage: ${coverage}%.</p>`;
+        }
+        if (!claims.length) {
+          html += "<p>No claims were found.</p>";
+        } else {
+          claims.forEach((c, i) => {
+            const status = (c.status || "").replace(/_/g, " ");
+            html += `
+              <div class="point">
+                <p><strong>${i + 1}.</strong> “${c.text || ""}”</p>
+                <p>Status: ${status}. ${c.why || ""}</p>
+              </div>`;
+          });
+        }
+        document.getElementById("research-result").innerHTML = html;
       } catch (err) {
         showError("research-result", err.message);
       }
@@ -248,7 +239,7 @@
       try {
         history = JSON.parse(document.getElementById("s-history").value || "[]");
       } catch {
-        showError("score-result", "Invalid JSON in history");
+        showError("score-result", "The session history is not valid JSON.");
         return;
       }
       try {
@@ -260,17 +251,16 @@
           history
         });
         const card = data.card || [];
-        let html = `<h3>Scorecard</h3>`;
+        let html = `<h3>Chair score</h3>`;
         card.forEach(c => {
           html += `
-            <div class="score-row">
-              <span>${c.criterion}</span>
-              <strong>${c.score}/${c.max}</strong>
-            </div>
-            <p class="muted">Evidence: ${c.evidence || "—"}</p>
-            <p class="muted">Work on: ${c.work_on || "—"}</p>`;
+            <div class="point">
+              <p><strong>${c.criterion}:</strong> ${c.score} out of ${c.max}.</p>
+              <p>Evidence: ${c.evidence || "None given."}</p>
+              <p>Work on: ${c.work_on || "None given."}</p>
+            </div>`;
         });
-        html += `<div class="total">${data.total}/${data.max_total} (${data.percent}%) → ${data.award || ""}</div>`;
+        html += `<p><strong>Total:</strong> ${data.total} out of ${data.max_total} (${data.percent}%). Award: ${data.award || "Not given"}.</p>`;
         if (data.overall) html += `<p>${data.overall}</p>`;
         document.getElementById("score-result").innerHTML = html;
       } catch (err) {
