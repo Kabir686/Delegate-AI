@@ -9,85 +9,141 @@
       --bg: #ffffff;
       --bg-secondary: #f5f5f7;
       --text: #1d1d1f;
-      --text-secondary: #86868b;
+      --text-secondary: #6e6e73;
       --border: #d2d2d7;
       --accent: #0071e3;
-      --accent-hover: #0077ed;
-      --card: #ffffff;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #000000;
-        --bg-secondary: #1d1d1f;
-        --text: #f5f5f7;
-        --text-secondary: #86868b;
-        --border: #424245;
-        --accent: #2997ff;
-        --accent-hover: #147ce5;
-        --card: #1d1d1f;
-      }
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.47;
+      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
-    .container {
+    .rgb-bar {
+      height: 4px;
+      background: linear-gradient(90deg, #ff375f, #bf5af2, #5e5ce6, #0071e3, #30d158, #ffd60a, #ff375f);
+      background-size: 200% 100%;
+      animation: rgb-shift 8s linear infinite;
+    }
+    @keyframes rgb-shift {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    nav .inner {
       max-width: 980px;
       margin: 0 auto;
-      padding: 4rem 1.5rem 6rem;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    header {
+    nav a {
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-left: 1.5rem;
+      transition: color 0.2s ease;
+    }
+    nav a:hover { color: var(--accent); }
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      margin-bottom: 3rem;
+      padding: 2rem 1.5rem;
+      background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
     }
-    h1 {
-      font-size: 3rem;
-      font-weight: 600;
+    .hero h1 {
+      font-size: clamp(2.5rem, 6vw, 4.5rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 1rem;
+    }
+    .hero p {
+      font-size: 1.35rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin-bottom: 2rem;
+    }
+    .hero .cta {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      text-decoration: none;
+      padding: 0.85rem 2rem;
+      border-radius: 980px;
+      font-weight: 500;
+      font-size: 1.05rem;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .hero .cta:hover {
+      background: #0077ed;
+      transform: scale(1.03);
+    }
+    section {
+      padding: 5rem 1.5rem;
+      scroll-margin-top: 60px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    h2 {
+      font-size: 2.5rem;
+      font-weight: 700;
       letter-spacing: -0.03em;
+      text-align: center;
       margin-bottom: 0.5rem;
     }
-    .tagline {
-      font-size: 1.25rem;
+    .section-sub {
+      text-align: center;
       color: var(--text-secondary);
-      font-weight: 400;
+      font-size: 1.15rem;
+      margin-bottom: 2.5rem;
     }
     .tabs {
       display: flex;
       justify-content: center;
       gap: 0.5rem;
-      margin-bottom: 2.5rem;
+      margin-bottom: 2rem;
       flex-wrap: wrap;
     }
     .tab {
-      background: transparent;
+      background: var(--bg-secondary);
       border: none;
-      color: var(--text-secondary);
-      padding: 0.6rem 1.2rem;
-      font-size: 1rem;
+      color: var(--text);
+      padding: 0.6rem 1.3rem;
+      font-size: 0.95rem;
       font-weight: 500;
       border-radius: 980px;
       cursor: pointer;
       transition: all 0.2s ease;
     }
-    .tab:hover { color: var(--text); }
     .tab.active {
-      background: var(--bg-secondary);
-      color: var(--text);
+      background: var(--text);
+      color: white;
     }
-    .panel {
-      max-width: 720px;
-      margin: 0 auto;
-    }
+    .panel { max-width: 720px; margin: 0 auto; }
     label {
       display: block;
       font-size: 0.85rem;
       font-weight: 500;
       color: var(--text-secondary);
-      margin: 1.25rem 0 0.4rem;
+      margin: 1.1rem 0 0.35rem;
     }
     input, textarea {
       width: 100%;
@@ -104,7 +160,7 @@
       outline: none;
       border-color: var(--accent);
     }
-    textarea { min-height: 140px; resize: vertical; }
+    textarea { min-height: 130px; resize: vertical; }
     button.primary {
       display: inline-block;
       background: var(--accent);
@@ -116,90 +172,136 @@
       font-weight: 500;
       cursor: pointer;
       margin-top: 1.5rem;
-      transition: background 0.2s ease;
+      transition: transform 0.2s ease, background 0.2s ease;
     }
-    button.primary:hover { background: var(--accent-hover); }
+    button.primary:hover {
+      background: #0077ed;
+      transform: scale(1.02);
+    }
     .result {
-      margin-top: 2.5rem;
-      padding: 1.5rem 0 0;
+      margin-top: 2rem;
+      padding-top: 1.5rem;
       border-top: 1px solid var(--border);
     }
     .hidden { display: none; }
     .error { color: #ff3b30; }
     .result h3 {
-      font-size: 1.5rem;
+      font-size: 1.4rem;
       font-weight: 600;
-      letter-spacing: -0.02em;
       margin-bottom: 1rem;
     }
-    .result p { margin: 0.6rem 0; }
     .point {
-      margin-bottom: 1.5rem;
-      padding-bottom: 1.5rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1.25rem;
       border-bottom: 1px solid var(--border);
     }
-    .point:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-    .point strong { font-weight: 600; }
+    .point:last-child { border-bottom: none; }
+    footer {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>MUN Sparring Partner</h1>
-      <p class="tagline">The AI argues. The student thinks.</p>
-    </header>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="analyse">Opposing Delegate</button>
-      <button class="tab" data-tab="research">Research Checker</button>
-      <button class="tab" data-tab="score">Chair Score</button>
+  <div class="rgb-bar"></div>
+  <nav>
+    <div class="inner">
+      <strong>MUN Sparring Partner</strong>
+      <div>
+        <a href="#tools">Tools</a>
+        <a href="#about">About</a>
+      </div>
     </div>
+  </nav>
 
-    <div id="analyse" class="panel">
-      <label>Your country</label>
-      <input id="a-country" placeholder="Egypt" />
-      <label>Opponent</label>
-      <input id="a-opponent" placeholder="Ethiopia" />
-      <label>Committee</label>
-      <input id="a-committee" placeholder="Security Council" />
-      <label>Topic</label>
-      <input id="a-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
-      <label>Speech</label>
-      <textarea id="a-speech" placeholder="Paste your opening speech here..."></textarea>
-      <button class="primary" onclick="runAnalyse()">Find weak points</button>
-      <div id="analyse-result" class="result hidden"></div>
-    </div>
+  <section class="hero" id="top">
+    <h1>The AI argues.<br>The student thinks.</h1>
+    <p>Sharpen your Model UN skills with three focused agents that challenge, question, and score — never write for you.</p>
+    <a href="#tools" class="cta">Start practicing</a>
+  </section>
 
-    <div id="research" class="panel hidden">
-      <label>Your country</label>
-      <input id="r-country" placeholder="Egypt" />
-      <label>Committee</label>
-      <input id="r-committee" placeholder="Security Council" />
-      <label>Topic</label>
-      <input id="r-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
-      <label>Position paper</label>
-      <textarea id="r-paper" placeholder="Paste your position paper here..."></textarea>
-      <button class="primary" onclick="runResearch()">Check claims</button>
-      <div id="research-result" class="result hidden"></div>
-    </div>
+  <section id="tools">
+    <div class="container">
+      <h2>Practice tools</h2>
+      <p class="section-sub">Choose an agent and get immediate feedback.</p>
 
-    <div id="score" class="panel hidden">
-      <label>Your country</label>
-      <input id="s-country" placeholder="Egypt" />
-      <label>Committee</label>
-      <input id="s-committee" placeholder="Security Council" />
-      <label>Topic</label>
-      <input id="s-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
-      <label>Other countries</label>
-      <input id="s-others" placeholder="Ethiopia, Sudan, United States" />
-      <label>Opening speech</label>
-      <textarea id="s-speech" placeholder="Paste the opening speech you gave..."></textarea>
-      <label>Answers during the session</label>
-      <textarea id="s-answers" placeholder="Paste any answers you gave. One per line is fine."></textarea>
-      <button class="primary" onclick="runScore()">Score session</button>
-      <div id="score-result" class="result hidden"></div>
+      <div class="tabs">
+        <button class="tab active" data-tab="analyse">Opposing Delegate</button>
+        <button class="tab" data-tab="research">Research Checker</button>
+        <button class="tab" data-tab="score">Chair Score</button>
+      </div>
+
+      <div id="analyse" class="panel">
+        <label>Your country</label>
+        <input id="a-country" placeholder="Egypt" />
+        <label>Opponent</label>
+        <input id="a-opponent" placeholder="Ethiopia" />
+        <label>Committee</label>
+        <input id="a-committee" placeholder="Security Council" />
+        <label>Topic</label>
+        <input id="a-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
+        <label>Speech</label>
+        <textarea id="a-speech" placeholder="Paste your opening speech here..."></textarea>
+        <button class="primary" onclick="runAnalyse()">Find weak points</button>
+        <div id="analyse-result" class="result hidden"></div>
+      </div>
+
+      <div id="research" class="panel hidden">
+        <label>Your country</label>
+        <input id="r-country" placeholder="Egypt" />
+        <label>Committee</label>
+        <input id="r-committee" placeholder="Security Council" />
+        <label>Topic</label>
+        <input id="r-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
+        <label>Position paper</label>
+        <textarea id="r-paper" placeholder="Paste your position paper here..."></textarea>
+        <button class="primary" onclick="runResearch()">Check claims</button>
+        <div id="research-result" class="result hidden"></div>
+      </div>
+
+      <div id="score" class="panel hidden">
+        <label>Your country</label>
+        <input id="s-country" placeholder="Egypt" />
+        <label>Committee</label>
+        <input id="s-committee" placeholder="Security Council" />
+        <label>Topic</label>
+        <input id="s-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
+        <label>Other countries</label>
+        <input id="s-others" placeholder="Ethiopia, Sudan, United States" />
+        <label>Opening speech</label>
+        <textarea id="s-speech" placeholder="Paste the opening speech you gave..."></textarea>
+        <label>Answers during the session</label>
+        <textarea id="s-answers" placeholder="Paste any answers you gave. One per line is fine."></textarea>
+        <button class="primary" onclick="runScore()">Score session</button>
+        <div id="score-result" class="result hidden"></div>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <section id="about" style="background: var(--bg-secondary);">
+    <div class="container">
+      <h2>How it works</h2>
+      <p class="section-sub">Three agents. Zero writing for you.</p>
+      <div style="max-width: 640px; margin: 0 auto; text-align: left;">
+        <div class="point">
+          <p><strong>Opposing Delegate</strong> — Reads your speech, finds the weakest points, and shows the questions a strong opponent would ask. Then tells you exactly what to strengthen before the conference.</p>
+        </div>
+        <div class="point">
+          <p><strong>Research Checker</strong> — Flags claims in your position paper that lack a source, may be outdated, or need verification. Gives you clear starting points to check.</p>
+        </div>
+        <div class="point">
+          <p><strong>Chair Score</strong> — Scores your speech and answers against a standard MUN rubric and shows what to work on next.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>MUN Sparring Partner · The AI argues. The student thinks.</p>
+  </footer>
 
   <script>
     document.querySelectorAll(".tab").forEach(tab => {
