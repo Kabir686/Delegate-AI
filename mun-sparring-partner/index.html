@@ -4,6 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Delegate AI</title>
+  <script
+  async
+  crossorigin="anonymous"
+  data-clerk-publishable-key=pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk
+  src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js">
+</script>
   <style>
     :root {
       --bg: #ffffff;
@@ -287,8 +293,42 @@
       document.getElementById("cookie-banner").style.display = "none";
     }
 
-    let isSignedIn = false;
-    function toggleAuth() {
+    <script>
+  let clerk;
+  async function initClerk() {
+    clerk = window.Clerk;
+    await clerk.load();
+    updateAuthUI();
+    clerk.addListener(() => updateAuthUI());
+  }
+  function updateAuthUI() {
+    const btn = document.getElementById("auth-btn");
+    const status = document.getElementById("account-status");
+    if (clerk.user) {
+      btn.textContent = "Sign out";
+      status.textContent = `Signed in as ${clerk.user.primaryEmailAddress?.emailAddress || "user"}`;
+    } else {
+      btn.textContent = "Sign in";
+      status.textContent = "Not signed in.";
+    }
+  }
+  function toggleAuth() {
+    if (clerk.user) {
+      clerk.signOut();
+    } else {
+      clerk.openSignIn();
+    }
+  }
+  function deleteAccount() {
+    if (confirm("Delete your account permanently? This cannot be undone.")) {
+      clerk.user.delete();
+    }
+  }
+  window.addEventListener("load", () => {
+    if (window.Clerk) initClerk();
+    else setTimeout(initClerk, 500);
+  });
+</script>
       isSignedIn = !isSignedIn;
       document.getElementById("auth-btn").textContent = isSignedIn ? "Sign out" : "Sign in";
       document.getElementById("account-status").textContent = isSignedIn
