@@ -45,7 +45,7 @@
       padding: 1.5rem;
     }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin: 0.75rem 0 0.3rem; }
-    input, textarea, select {
+    input, textarea {
       width: 100%;
       background: #0d1117;
       border: 1px solid var(--border);
@@ -73,15 +73,35 @@
       background: #0d1117;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 1rem;
-      white-space: pre-wrap;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 0.85rem;
-      max-height: 500px;
-      overflow: auto;
+      padding: 1rem 1.25rem;
     }
     .hidden { display: none; }
     .error { color: #f87171; }
+    .card {
+      background: #111827;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .card strong { color: #93c5fd; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .score-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .total {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-top: 0.75rem;
+    }
+    pre.report {
+      white-space: pre-wrap;
+      font-family: inherit;
+      margin: 0;
+    }
   </style>
 </head>
 <body>
@@ -152,61 +172,110 @@
       });
     });
 
-    async function call(endpoint, body, resultId) {
-      const el = document.getElementById(resultId);
+    async function call(endpoint, body) {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+      return data;
+    }
+
+    function showLoading(id) {
+      const el = document.getElementById(id);
       el.classList.remove("hidden", "error");
-      el.textContent = "Running...";
+      el.innerHTML = "Running...";
+    }
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.classList.remove("hidden");
+      el.classList.add("error");
+      el.textContent = "Error: " + msg;
+    }
+
+    async function runAnalyse() {
+      showLoading("analyse-result");
       try {
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body)
+        const data = await call("/analyse", {
+          speech: document.getElementById("a-speech").value,
+          country: document.getElementById("a-country").value,
+          opponent: document.getElementById("a-opponent").value,
+          committee: document.getElementById("a-committee").value,
+          topic: document.getElementById("a-topic").value
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
-        el.textContent = JSON.stringify(data, null, 2);
+        const points = data.weak_points || [];
+        let html = `<h3>Weak points (${points.length})</h3>`;
+        if (!points.length) html += "<p>No weak points returned.</p>";
+        points.forEach((p, i) => {
+          html += `
+            <div class="card">
+              <strong>${i + 1}. "${p.quote || ""}"</strong>
+              <p><span class="muted">Problem:</span> ${p.problem || ""}</p>
+              <p><span class="muted">Attack:</span> ${p.attack || ""}</p>
+            </div>`;
+        });
+        document.getElementById("analyse-result").innerHTML = html;
       } catch (err) {
-        el.classList.add("error");
-        el.textContent = "Error: " + err.message;
+        showError("analyse-result", err.message);
       }
     }
 
-    function runAnalyse() {
-      call("/analyse", {
-        speech: document.getElementById("a-speech").value,
-        country: document.getElementById("a-country").value,
-        opponent: document.getElementById("a-opponent").value,
-        committee: document.getElementById("a-committee").value,
-        topic: document.getElementById("a-topic").value
-      }, "analyse-result");
+    async function runResearch() {
+      showLoading("research-result");
+      try {
+        const data = await call("/research", {
+          paper: document.getElementById("r-paper").value,
+          country: document.getElementById("r-country").value,
+          committee: document.getElementById("r-committee").value,
+          topic: document.getElementById("r-topic").value
+        });
+        const report = data.report || "";
+        const coverage = data.source_coverage;
+        document.getElementById("research-result").innerHTML =
+          `<h3>Research check${coverage != null ? ` — ${coverage}% sourced` : ""}</h3>` +
+          `<pre class="report">${report.replace(/</g, "&lt;")}</pre>`;
+      } catch (err) {
+        showError("research-result", err.message);
+      }
     }
 
-    function runResearch() {
-      call("/research", {
-        paper: document.getElementById("r-paper").value,
-        country: document.getElementById("r-country").value,
-        committee: document.getElementById("r-committee").value,
-        topic: document.getElementById("r-topic").value
-      }, "research-result");
-    }
-
-    function runScore() {
+    async function runScore() {
+      showLoading("score-result");
       let history;
       try {
         history = JSON.parse(document.getElementById("s-history").value || "[]");
       } catch {
-        document.getElementById("score-result").classList.remove("hidden");
-        document.getElementById("score-result").classList.add("error");
-        document.getElementById("score-result").textContent = "Invalid JSON in history";
+        showError("score-result", "Invalid JSON in history");
         return;
       }
-      call("/score", {
-        country: document.getElementById("s-country").value,
-        committee: document.getElementById("s-committee").value,
-        topic: document.getElementById("s-topic").value,
-        other_countries: document.getElementById("s-others").value,
-        history
-      }, "score-result");
+      try {
+        const data = await call("/score", {
+          country: document.getElementById("s-country").value,
+          committee: document.getElementById("s-committee").value,
+          topic: document.getElementById("s-topic").value,
+          other_countries: document.getElementById("s-others").value,
+          history
+        });
+        const card = data.card || [];
+        let html = `<h3>Scorecard</h3>`;
+        card.forEach(c => {
+          html += `
+            <div class="score-row">
+              <span>${c.criterion}</span>
+              <strong>${c.score}/${c.max}</strong>
+            </div>
+            <p class="muted">Evidence: ${c.evidence || "—"}</p>
+            <p class="muted">Work on: ${c.work_on || "—"}</p>`;
+        });
+        html += `<div class="total">${data.total}/${data.max_total} (${data.percent}%) → ${data.award || ""}</div>`;
+        if (data.overall) html += `<p>${data.overall}</p>`;
+        document.getElementById("score-result").innerHTML = html;
+      } catch (err) {
+        showError("score-result", err.message);
+      }
     }
   </script>
 </body>
