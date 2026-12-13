@@ -1,0 +1,22 @@
+{
+  "name": "Default MUN delegate rubric",
+  "note": "Replace this with the conference's own rubric before a real session.",
+  "criteria": [
+    {"name": "Research and knowledge", "max": 10,
+     "description": "Uses accurate facts, data, treaties and past resolutions relevant to the topic."},
+    {"name": "Country policy", "max": 10,
+     "description": "Stays true to the country's real foreign policy and interests."},
+    {"name": "Argument and rebuttal", "max": 10,
+     "description": "Makes clear arguments and answers points of information directly."},
+    {"name": "Solutions", "max": 10,
+     "description": "Proposes concrete, realistic solutions rather than vague goals."},
+    {"name": "Diplomacy and delivery", "max": 10,
+     "description": "Formal, respectful and clear. Uses correct MUN conventions."}
+  ],
+  "awards": [
+    {"min_percent": 85, "award": "Best Delegate range"},
+    {"min_percent": 70, "award": "Outstanding Delegate range"},
+    {"min_percent": 55, "award": "Honourable Mention range"},
+    {"min_percent": 0,  "award": "Keep practising"}
+  ]
+}
