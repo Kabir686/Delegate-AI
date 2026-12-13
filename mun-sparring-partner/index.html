@@ -55,7 +55,7 @@
       font-family: inherit;
       font-size: 0.95rem;
     }
-    textarea { min-height: 140px; resize: vertical; }
+    textarea { min-height: 120px; resize: vertical; }
     button {
       background: var(--accent);
       color: white;
@@ -77,9 +77,9 @@
     .hidden { display: none; }
     .error { color: #f87171; }
     .result h3 { margin-top: 0; }
-    .result p { margin: 0.6rem 0; }
-    .point { margin-bottom: 1.1rem; }
-    .report { white-space: pre-wrap; font-family: inherit; }
+    .result p { margin: 0.5rem 0; }
+    .point { margin-bottom: 1.2rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--border); }
+    .point:last-child { border-bottom: none; }
   </style>
 </head>
 <body>
@@ -130,8 +130,10 @@
       <input id="s-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
       <label>Other countries (comma separated)</label>
       <input id="s-others" placeholder="Ethiopia, Sudan, United States" />
-      <label>Session history (JSON array of messages)</label>
-      <textarea id="s-history" placeholder='[{"role":"user","content":"[Opening speech]: ..."}]'></textarea>
+      <label>Opening speech</label>
+      <textarea id="s-speech" placeholder="Paste the opening speech you gave..."></textarea>
+      <label>Answers during the session (optional)</label>
+      <textarea id="s-answers" placeholder="Paste any answers you gave to points of information or in caucus. One answer per line is fine."></textarea>
       <button onclick="runScore()">Score session</button>
       <div id="score-result" class="result hidden"></div>
     </div>
@@ -182,17 +184,20 @@
           topic: document.getElementById("a-topic").value
         });
         const points = data.weak_points || [];
-        let html = `<h3>Weak points found</h3>`;
+        let html = `<h3>Weak points and how to improve</h3>`;
         if (!points.length) {
           html += "<p>No weak points were returned.</p>";
         } else {
           points.forEach((p, i) => {
             html += `
               <div class="point">
-                <p><strong>${i + 1}.</strong> The phrase “${p.quote || ""}” is weak because ${p.problem || "it needs more support"}.</p>
-                <p>An opposing delegate would ask: ${p.attack || ""}</p>
+                <p><strong>${i + 1}. Weak point:</strong> “${p.quote || ""}”</p>
+                <p><strong>Why it is weak:</strong> ${p.problem || "It needs more support."}</p>
+                <p><strong>What an opposing delegate would ask:</strong> ${p.attack || ""}</p>
+                <p><strong>How to improve before the conference:</strong> Add a specific treaty, date, or number to back this claim. Prepare a short, concrete answer that names the source and explains why it supports your country’s position.</p>
               </div>`;
           });
+          html += `<p><strong>Pre-conference preparation:</strong> Look up the key treaties and data related to this topic for both your country and the opponent. Write down 2–3 concrete solutions (who does what, by when) so you are not left with vague promises.</p>`;
         }
         document.getElementById("analyse-result").innerHTML = html;
       } catch (err) {
@@ -213,17 +218,18 @@
         const coverage = data.source_coverage;
         let html = `<h3>Research check</h3>`;
         if (coverage != null) {
-          html += `<p>Source coverage: ${coverage}%.</p>`;
+          html += `<p>Source coverage: ${coverage}% of the claims have a source in the paper.</p>`;
         }
         if (!claims.length) {
           html += "<p>No claims were found.</p>";
         } else {
           claims.forEach((c, i) => {
-            const status = (c.status || "").replace(/_/g, " ");
+            const status = (c.status || "needs source").replace(/_/g, " ");
             html += `
               <div class="point">
-                <p><strong>${i + 1}.</strong> “${c.text || ""}”</p>
-                <p>Status: ${status}. ${c.why || ""}</p>
+                <p><strong>${i + 1}. Claim:</strong> “${c.text || ""}”</p>
+                <p><strong>Status:</strong> ${status}. ${c.why || ""}</p>
+                ${c.search_query ? `<p><strong>Start here:</strong> Search for “${c.search_query}” (Wikipedia or a primary source).</p>` : ""}
               </div>`;
           });
         }
@@ -235,12 +241,19 @@
 
     async function runScore() {
       showLoading("score-result");
-      let history;
-      try {
-        history = JSON.parse(document.getElementById("s-history").value || "[]");
-      } catch {
-        showError("score-result", "The session history is not valid JSON.");
+      const speech = document.getElementById("s-speech").value.trim();
+      const answers = document.getElementById("s-answers").value.trim();
+      if (!speech) {
+        showError("score-result", "Please paste the opening speech.");
         return;
+      }
+      const history = [
+        { role: "user", content: `[Opening speech]: ${speech}` }
+      ];
+      if (answers) {
+        answers.split("\n").filter(a => a.trim()).forEach(a => {
+          history.push({ role: "user", content: `[Answer]: ${a.trim()}` });
+        });
       }
       try {
         const data = await call("/score", {
