@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Delegate AI</title>
   <script
-  async
-  crossorigin="anonymous"
-  data-clerk-publishable-key=pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk
-  src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js">
-</script>
+    async
+    crossorigin="anonymous"
+    data-clerk-publishable-key="pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk"
+    src="https://cdn.jsdelivr.net/npm/@clerk/clerk-js@5/dist/clerk.browser.js">
+  </script>
   <style>
     :root {
       --bg: #ffffff;
@@ -260,13 +260,13 @@
       <div style="max-width: 640px; margin: 0 auto;">
         <div class="card" style="margin-bottom:1rem;">
           <h3>Account</h3>
-          <p id="account-status">Not signed in. Sign-in with Clerk will be available once you add your publishable key.</p>
+          <p id="account-status">Not signed in.</p>
           <button class="primary" onclick="toggleAuth()" style="margin-top:0.75rem;">Sign in / Sign up</button>
-          <button class="primary" style="background:#ff3b30; margin-left:0.5rem;" onclick="deleteAccount()">Delete local data</button>
+          <button class="primary" style="background:#ff3b30; margin-left:0.5rem;" onclick="deleteAccount()">Delete account</button>
         </div>
         <div class="card">
           <h3>Data</h3>
-          <p>All saved sessions stay in your browser’s local storage. Nothing is sent to a server unless you connect Clerk and a backend later.</p>
+          <p>All saved sessions stay in your browser’s local storage.</p>
           <button class="primary" onclick="exportData()" style="margin-top:0.75rem;">Export saved data</button>
           <button class="primary" style="background:#86868b;" onclick="clearAll()">Clear all saved sessions</button>
         </div>
@@ -293,55 +293,40 @@
       document.getElementById("cookie-banner").style.display = "none";
     }
 
-    <script>
-  let clerk;
-  async function initClerk() {
-    clerk = window.Clerk;
-    await clerk.load();
-    updateAuthUI();
-    clerk.addListener(() => updateAuthUI());
-  }
-  function updateAuthUI() {
-    const btn = document.getElementById("auth-btn");
-    const status = document.getElementById("account-status");
-    if (clerk.user) {
-      btn.textContent = "Sign out";
-      status.textContent = `Signed in as ${clerk.user.primaryEmailAddress?.emailAddress || "user"}`;
-    } else {
-      btn.textContent = "Sign in";
-      status.textContent = "Not signed in.";
+    let clerk;
+    async function initClerk() {
+      clerk = window.Clerk;
+      await clerk.load();
+      updateAuthUI();
+      clerk.addListener(() => updateAuthUI());
     }
-  }
-  function toggleAuth() {
-    if (clerk.user) {
-      clerk.signOut();
-    } else {
-      clerk.openSignIn();
-    }
-  }
-  function deleteAccount() {
-    if (confirm("Delete your account permanently? This cannot be undone.")) {
-      clerk.user.delete();
-    }
-  }
-  window.addEventListener("load", () => {
-    if (window.Clerk) initClerk();
-    else setTimeout(initClerk, 500);
-  });
-</script>
-      isSignedIn = !isSignedIn;
-      document.getElementById("auth-btn").textContent = isSignedIn ? "Sign out" : "Sign in";
-      document.getElementById("account-status").textContent = isSignedIn
-        ? "Signed in (demo mode). Connect Clerk for real accounts."
-        : "Not signed in. Sign-in with Clerk will be available once you add your publishable key.";
-    }
-    function deleteAccount() {
-      if (confirm("Delete all local data? This cannot be undone.")) {
-        localStorage.removeItem("munSessions");
-        renderDashboard();
-        alert("Local data deleted.");
+    function updateAuthUI() {
+      const btn = document.getElementById("auth-btn");
+      const status = document.getElementById("account-status");
+      if (clerk && clerk.user) {
+        btn.textContent = "Sign out";
+        status.textContent = `Signed in as ${clerk.user.primaryEmailAddress?.emailAddress || "user"}`;
+      } else {
+        btn.textContent = "Sign in";
+        status.textContent = "Not signed in.";
       }
     }
+    function toggleAuth() {
+      if (clerk && clerk.user) {
+        clerk.signOut();
+      } else if (clerk) {
+        clerk.openSignIn();
+      }
+    }
+    function deleteAccount() {
+      if (clerk && clerk.user && confirm("Delete your account permanently? This cannot be undone.")) {
+        clerk.user.delete();
+      }
+    }
+    window.addEventListener("load", () => {
+      if (window.Clerk) initClerk();
+      else setTimeout(initClerk, 800);
+    });
 
     function saveSession(type, title, data) {
       const sessions = JSON.parse(localStorage.getItem("munSessions") || "[]");
