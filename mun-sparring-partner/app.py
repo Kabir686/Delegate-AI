@@ -11,6 +11,7 @@ Serves the web UI at / and three JSON endpoints:
 
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -35,13 +36,27 @@ app = FastAPI(
 
 HERE = Path(__file__).parent
 
-# The Clerk publishable key can be set with an environment variable, so a
-# production key (pk_live_...) can be used without editing the HTML.
-DEFAULT_CLERK_KEY = "pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk"
-CLERK_KEY = os.getenv("CLERK_PUBLISHABLE_KEY", "").strip() or DEFAULT_CLERK_KEY
-HTML = ((HERE / "index.html").read_text(encoding="utf-8")
-        .replace("__CLERK_PUBLISHABLE_KEY__", CLERK_KEY)
-        .replace("__AGENT_VERSION__", AGENT_VERSION))
+# The Clerk publishable key comes ONLY from the CLERK_PUBLISHABLE_KEY
+# environment variable (Vercel: Settings -> Environment Variables). It is never
+# stored in the code. If it is missing or malformed, sign-in is switched off
+# and the practice tools keep working.
+CLERK_KEY_PATTERN = re.compile(r"^pk_(test|live)_[A-Za-z0-9+/=]+$")
+HTML_TEMPLATE = (HERE / "index.html").read_text(encoding="utf-8")
+
+
+def clerk_key() -> str:
+    key = os.getenv("CLERK_PUBLISHABLE_KEY", "").strip()
+    if key and not CLERK_KEY_PATTERN.match(key):
+        log.warning("CLERK_PUBLISHABLE_KEY is not a valid publishable key; sign-in is off.")
+        return ""
+    return key
+
+
+def render_page() -> str:
+    return (HTML_TEMPLATE
+            .replace("__CLERK_PUBLISHABLE_KEY__", clerk_key())
+            .replace("__AGENT_VERSION__", AGENT_VERSION))
+
 
 # Limits stop huge inputs from running up the AI bill or timing out.
 SHORT = 120          # country, committee, opponent
@@ -133,7 +148,7 @@ def _run(fn):
 # ---------------------------------------------------------------------------
 @app.get("/", response_class=HTMLResponse)
 def root():
-    return HTMLResponse(HTML, headers={
+    return HTMLResponse(render_page(), headers={
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "strict-origin-when-cross-origin",
     })

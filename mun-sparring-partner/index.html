@@ -371,10 +371,12 @@
     // ---------------------------------------------------------------------
     // Sign-in with Clerk (optional - the tools work without an account)
     // ---------------------------------------------------------------------
-    // The server fills this in from CLERK_PUBLISHABLE_KEY (see app.py).
+    // The server fills this in from the CLERK_PUBLISHABLE_KEY environment
+    // variable (see app.py). No key is stored in this file. If it is empty,
+    // sign-in is switched off and the tools still work.
     const CLERK_KEY_RAW = "__CLERK_PUBLISHABLE_KEY__";
-    const CLERK_KEY = CLERK_KEY_RAW.startsWith("pk_") ? CLERK_KEY_RAW
-      : "pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk";
+    const CLERK_KEY = /^pk_(test|live)_/.test(CLERK_KEY_RAW) ? CLERK_KEY_RAW : "";
+    const clerkEnabled = CLERK_KEY !== "";
     let clerk = null;
     let clerkFailed = false;
 
@@ -413,6 +415,14 @@
     }
 
     function updateAuthUI() {
+      if (!clerkEnabled) {
+        $("auth-btn").classList.add("hidden");
+        $("account-btn").classList.add("hidden");
+        $("delete-btn").classList.add("hidden");
+        $("account-status").textContent = "Accounts are not available on this site yet. Every tool works without one.";
+        $("auth-note").textContent = "";
+        return;
+      }
       const signedIn = !!(clerk && clerk.user);
       $("auth-btn").textContent = signedIn ? "Sign out" : "Sign in";
       $("account-btn").textContent = signedIn ? "Sign out" : "Sign in / Sign up";
@@ -425,6 +435,7 @@
     }
 
     async function toggleAuth() {
+      if (!clerkEnabled) return;
       if (clerkFailed) { updateAuthUI(); alert("Sign-in is not available right now. Please reload the page."); return; }
       if (!clerk) { alert("Sign-in is still loading. Try again in a second."); return; }
       if (clerk.user) await clerk.signOut();
@@ -446,7 +457,7 @@
     }
 
     updateAuthUI();
-    loadClerk();
+    if (clerkEnabled) loadClerk();
 
     // ---------------------------------------------------------------------
     // Saved sessions (this browser only)

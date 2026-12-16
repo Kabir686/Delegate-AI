@@ -104,8 +104,9 @@ def run_checks():
         import app as web
         client = TestClient(web.app)
         page = client.get("/")
-        check(page.status_code == 200 and "__CLERK_PUBLISHABLE_KEY__" not in page.text,
-              "web    page   | / serves the UI with the Clerk key filled in")
+        check(page.status_code == 200 and "__CLERK_PUBLISHABLE_KEY__" not in page.text
+              and "pk_test_cHJv" not in page.text,
+              "web    page   | / serves the UI, no Clerk key hardcoded")
         bad = client.post("/analyse", json={**CTX, "speech": ""})
         check(bad.status_code == 422 and "Speech" in bad.json()["detail"],
               "web    valid  | empty speech is rejected with a readable message")
