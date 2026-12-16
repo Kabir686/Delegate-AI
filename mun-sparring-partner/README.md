@@ -21,11 +21,7 @@ cp .env.example .env              # PROVIDER=mock works with no key
 python main.py                    # menu for all three agents
 ```
 
-Run the web version locally:
-
-```bash
-uvicorn app:app --reload          # then open http://localhost:8000
-```
+The website version is a separate Next.js app in [`../web`](../web).
 
 Or run one agent directly with the sample files:
 
@@ -76,9 +72,6 @@ catch.
 
 | File | What it is |
 |---|---|
-| `app.py` | Web version: FastAPI server for `index.html` and the `/analyse`, `/research`, `/score` API |
-| `index.html` | The website (sign-in with Clerk, the three tools, saved sessions) |
-| `vercel.json` | Vercel deployment settings |
 | `.env.example` | Template for your `.env` settings |
 | `main.py` | Menu for all three agents and the tests |
 | `opposing_delegate.py`, `chair.py`, `research_checker.py` | The three agents |
@@ -87,7 +80,7 @@ catch.
 | `llm.py` | The one place that talks to the AI model (`mock` mode needs no key) |
 | `tools.py` | Tools agents can use: Wikipedia search |
 | `rubric.json` | Chair scoring rubric and award bands |
-| `tests.py` | Test method: 20 checks across guardrails, all agents and the web API, logged per version |
+| `tests.py` | Test method: 16 checks across guardrails and all agents, logged per version |
 | `samples/` | Sample speech and position paper (Egypt on the GERD) |
 
 ## Testing and version history
@@ -99,9 +92,9 @@ prompt changes, so results can be compared version by version.
 ## Privacy
 
 Terminal version: sessions and reports are only saved if the student types `y`,
-and stay in the local `sessions/` and `reports/` folders. Web version: results
-are only saved when the student clicks "Save this result", and stay in that
-browser's local storage. In both, nothing is sent anywhere except the AI
+and stay in the local `sessions/` and `reports/` folders. Website (`../web`):
+results are only saved when the student clicks "Save this result", and stay
+in that browser's local storage. In both, nothing is sent anywhere except the AI
 provider (and Wikipedia search queries for the Research Checker).
 
 ## Roadmap
@@ -112,5 +105,5 @@ provider (and Wikipedia search queries for the Research Checker).
 - [x] Input and output guardrails, test suite, version log
 - [ ] Run the tests against a real model and tune the prompts
 - [ ] School pilot: test with 3-5 delegates before a conference, record chair scores
-- [x] Web version (FastAPI + Clerk on Vercel)
+- [x] Web version (Next.js + Clerk on Vercel, in `../web`)
 - [ ] Track before/after chair scores per delegate across the season

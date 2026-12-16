@@ -1,0 +1,28 @@
+import { ClerkProvider } from "@clerk/nextjs";
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import { clerkEnabled } from "@/lib/config";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Delegate AI · Model UN practice that makes you think",
+  description:
+    "Three Model UN practice agents that challenge your speech, check your research and score you like a chair. The AI argues. The student thinks.",
+  openGraph: {
+    title: "Delegate AI",
+    description: "The AI argues. The student thinks. Model UN practice without the AI writing for you.",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = { themeColor: "#ffffff" };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  const page = (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+  // Clerk is only loaded when both keys are in the environment variables.
+  return clerkEnabled ? <ClerkProvider>{page}</ClerkProvider> : page;
+}
