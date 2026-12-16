@@ -32,7 +32,9 @@ def analyse_speech(ctx, speech, n_points=3):
                                    golden_rule=GOLDEN_RULE, **ctx)
     data = ask_json([{"role": "user", "content": prompt}],
                     purpose="analyse", required_key="weak_points")
-    return data["weak_points"]
+    # Keep only well-formed points so the debate and the web page never crash.
+    return [{k: str(wp.get(k) or "") for k in ("quote", "problem", "attack")}
+            for wp in data["weak_points"] if isinstance(wp, dict)]
 
 
 # STEP 2 - DEBATE -------------------------------------------------------------

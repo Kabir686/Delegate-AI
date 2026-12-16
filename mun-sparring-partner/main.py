@@ -20,7 +20,7 @@ MENU = {
 
 
 def main():
-    print(f"\n=== MUN Sparring Partner v{AGENT_VERSION} "
+    print(f"\n=== Delegate AI v{AGENT_VERSION} "
           f"[{PROVIDER}{' / ' + MODEL if MODEL else ''}] ===")
     print("The AI argues. You think.\n")
     for key, (label, _) in MENU.items():

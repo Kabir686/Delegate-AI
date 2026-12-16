@@ -15,7 +15,7 @@ import urllib.request
 from llm import PROVIDER
 
 WIKI_API = "https://en.wikipedia.org/w/api.php"
-HEADERS = {"User-Agent": "MUN-Sparring-Partner/0.2 (student project)"}
+HEADERS = {"User-Agent": "Delegate-AI/0.2 (student Model UN practice tool)"}
 
 
 def wikipedia_search(query, limit=3, timeout=8):

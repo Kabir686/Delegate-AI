@@ -3,15 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Delegate AI</title>
-  <script
-    async
-    crossorigin="anonymous"
-    data-clerk-publishable-key="pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk"
-    onload="window.Clerk.load()"
-    src="https://promoted-ghost-8238.clerk.accounts.dev/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"
-    type="text/javascript">
-  </script>
+  <title>Delegate AI · Model UN practice that makes you think</title>
+  <meta name="description" content="Delegate AI: three Model UN practice agents that challenge your speech, check your research and score you like a chair. The AI argues. The student thinks." />
+  <meta name="theme-color" content="#ffffff" />
+  <meta property="og:title" content="Delegate AI" />
+  <meta property="og:description" content="The AI argues. The student thinks. Model UN practice without the AI writing for you." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <style>
     :root {
       --bg: #ffffff;
@@ -88,6 +86,7 @@
       background: var(--bg-secondary); border: none; color: var(--text); padding: 0.65rem 1.4rem;
       font-size: 0.95rem; font-weight: 500; border-radius: 980px; cursor: pointer; transition: all 0.2s ease;
     }
+    .tab:hover { background: #e8e8ed; }
     .tab.active { background: var(--text); color: white; }
     .panel { max-width: 760px; margin: 0 auto; }
     label { display: block; font-size: 0.85rem; font-weight: 500; color: var(--text-secondary); margin: 1.1rem 0 0.35rem; }
@@ -103,33 +102,74 @@
     }
     button.primary:hover { background: #0077ed; }
     .result { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
-    .hidden { display: none; }
-    .error { color: #ff3b30; }
+    .hidden { display: none !important; }
+    .error { color: #d70015; }
     .point { margin-bottom: 1.25rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--border); }
     .point:last-child { border-bottom: none; }
     .cookie-banner {
       position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%);
       background: var(--text); color: white; padding: 1rem 1.5rem; border-radius: 14px;
-      display: flex; align-items: center; gap: 1rem; max-width: 90%; z-index: 200;
+      display: flex; align-items: center; gap: 1rem; max-width: min(90%, 640px); z-index: 200;
       box-shadow: 0 8px 30px rgba(0,0,0,0.2);
     }
     .cookie-banner button { background: white; color: var(--text); border: none; padding: 0.4rem 1rem; border-radius: 980px; cursor: pointer; font-weight: 500; }
     footer { text-align: center; padding: 3rem 1rem; color: var(--text-secondary); font-size: 0.9rem; border-top: 1px solid var(--border); }
-    .saved-item { background: var(--bg-secondary); border-radius: 12px; padding: 1rem; margin-bottom: 0.75rem; }
+    .saved-item { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-bottom: 0.75rem; }
+    .saved-item .row { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    .saved-item .detail { margin-top: 1rem; }
+    button.small { padding: 0.4rem 1rem; font-size: 0.85rem; margin-top: 0; }
+    button.secondary { background: #86868b; }
+    button.danger { background: #ff3b30; }
+    button.danger:hover { background: #e0352b; }
+    button.secondary:hover { background: #6e6e73; }
+    button.primary:disabled { opacity: 0.55; cursor: wait; }
+    button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(0,113,227,0.45); outline-offset: 2px;
+    }
+    .btn-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+    .btn-row button.primary { margin-top: 0.75rem; }
+    .hint { font-size: 0.8rem; color: var(--text-secondary); margin-top: 0.35rem; }
+    .notice { background: #fff8e1; border: 1px solid #ffe08a; color: #6b5000; border-radius: 12px; padding: 0.75rem 1rem; margin-top: 1rem; font-size: 0.9rem; }
+    .badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 980px; background: var(--bg-secondary); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.02em; }
+    .badge.ok { background: #e3f9e9; color: #1a7f37; }
+    .badge.warn { background: #fff4e5; color: #9a5b00; }
+    .badge.bad { background: #ffe9e7; color: #b42318; }
+    .result h3 { margin-bottom: 1rem; }
+    .result p + p { margin-top: 0.35rem; }
+    .result ul { margin: 0.35rem 0 0 1.25rem; }
+    .spinner { display: inline-block; width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: -0.15rem; margin-right: 0.5rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+    @media (max-width: 720px) {
+      nav .inner { flex-wrap: wrap; gap: 0.25rem; padding: 0.6rem 1rem; }
+      nav .links { width: 100%; display: flex; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+      nav .links::-webkit-scrollbar { display: none; }
+      nav .links > :first-child { margin-left: 0; }
+      .hero { min-height: auto; padding: 3.5rem 1.25rem 3rem; }
+      .hero p { font-size: 1.1rem; }
+      section { padding: 3.5rem 1.1rem; }
+      h2 { font-size: 2rem; }
+      .cookie-banner { flex-direction: column; align-items: stretch; text-align: center; left: 1rem; right: 1rem; transform: none; max-width: none; font-size: 0.9rem; padding: 0.85rem 1rem; gap: 0.6rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .rgb-bar, .spinner { animation: none; }
+      .card, .cta { transition: none; }
+    }
   </style>
 </head>
 <body>
-  <div class="rgb-bar"></div>
-  <nav>
+  <div class="rgb-bar" aria-hidden="true"></div>
+  <nav aria-label="Main">
     <div class="inner">
-      <strong>Delegate AI</strong>
-      <div>
+      <a href="#home" style="margin-left:0;"><strong>Delegate AI</strong></a>
+      <div class="links">
         <a href="#home">Home</a>
         <a href="#tools">Tools</a>
         <a href="#about">About</a>
         <a href="#dashboard">Dashboard</a>
         <a href="#settings">Settings</a>
-        <button class="nav-btn" id="auth-btn" onclick="toggleAuth()">Sign in</button>
+        <button type="button" class="nav-btn" id="auth-btn" onclick="toggleAuth()">Sign in</button>
       </div>
     </div>
   </nav>
@@ -140,7 +180,7 @@
     <a href="#tools" class="cta">Start practicing</a>
   </section>
 
-  <section>
+  <section id="features">
     <div class="container">
       <h2>Why delegates use it</h2>
       <p class="section-sub">Real practice without the AI doing the work for you.</p>
@@ -163,7 +203,7 @@
         </div>
         <div class="card">
           <h3>Save your sessions</h3>
-          <p>Your results are stored locally so you can review past analyses and track improvement.</p>
+          <p>Save results in your browser so you can review past analyses and track improvement.</p>
         </div>
         <div class="card">
           <h3>Built for students</h3>
@@ -177,55 +217,59 @@
     <div class="container">
       <h2>Practice tools</h2>
       <p class="section-sub">Choose an agent and get immediate feedback.</p>
-      <div class="tabs">
-        <button class="tab active" data-tab="analyse">Opposing Delegate</button>
-        <button class="tab" data-tab="research">Research Checker</button>
-        <button class="tab" data-tab="score">Chair Score</button>
+      <div class="tabs" role="tablist" aria-label="Practice tools">
+        <button type="button" class="tab active" role="tab" id="tab-analyse" aria-controls="analyse" aria-selected="true" data-tab="analyse">Opposing Delegate</button>
+        <button type="button" class="tab" role="tab" id="tab-research" aria-controls="research" aria-selected="false" tabindex="-1" data-tab="research">Research Checker</button>
+        <button type="button" class="tab" role="tab" id="tab-score" aria-controls="score" aria-selected="false" tabindex="-1" data-tab="score">Chair Score</button>
       </div>
 
-      <div id="analyse" class="panel">
-        <label>Your country</label>
-        <input id="a-country" placeholder="Egypt" />
-        <label>Opponent</label>
-        <input id="a-opponent" placeholder="Ethiopia" />
-        <label>Committee</label>
-        <input id="a-committee" placeholder="Security Council" />
-        <label>Topic</label>
-        <input id="a-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
-        <label>Speech</label>
-        <textarea id="a-speech" placeholder="Paste your opening speech here..."></textarea>
-        <button class="primary" onclick="runAnalyse()">Find weak points</button>
-        <div id="analyse-result" class="result hidden"></div>
+      <div id="analyse" role="tabpanel" aria-labelledby="tab-analyse" class="panel">
+        <label for="a-country">Your country</label>
+        <input id="a-country" required maxlength="300" autocomplete="off" placeholder="Egypt" />
+        <label for="a-opponent">Opponent</label>
+        <input id="a-opponent" required maxlength="300" autocomplete="off" placeholder="Ethiopia" />
+        <label for="a-committee">Committee</label>
+        <input id="a-committee" required maxlength="300" autocomplete="off" placeholder="Security Council" />
+        <label for="a-topic">Topic</label>
+        <input id="a-topic" required maxlength="300" autocomplete="off" placeholder="The Grand Ethiopian Renaissance Dam" />
+        <label for="a-speech">Speech</label>
+        <textarea id="a-speech" required maxlength="20000" placeholder="Paste your opening speech here..."></textarea>
+        <button type="button" class="primary" id="analyse-btn" onclick="runAnalyse()">Find weak points</button>
+        <button type="button" class="primary secondary" onclick="fillSample('analyse')">Try the sample</button>
+        <div id="analyse-result" class="result hidden" aria-live="polite"></div>
       </div>
 
-      <div id="research" class="panel hidden">
-        <label>Your country</label>
-        <input id="r-country" placeholder="Egypt" />
-        <label>Committee</label>
-        <input id="r-committee" placeholder="Security Council" />
-        <label>Topic</label>
-        <input id="r-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
-        <label>Position paper</label>
-        <textarea id="r-paper" placeholder="Paste your position paper here..."></textarea>
-        <button class="primary" onclick="runResearch()">Check claims</button>
-        <div id="research-result" class="result hidden"></div>
+      <div id="research" role="tabpanel" aria-labelledby="tab-research" class="panel hidden">
+        <label for="r-country">Your country</label>
+        <input id="r-country" required maxlength="300" autocomplete="off" placeholder="Egypt" />
+        <label for="r-committee">Committee</label>
+        <input id="r-committee" required maxlength="300" autocomplete="off" placeholder="Security Council" />
+        <label for="r-topic">Topic</label>
+        <input id="r-topic" required maxlength="300" autocomplete="off" placeholder="The Grand Ethiopian Renaissance Dam" />
+        <label for="r-paper">Position paper</label>
+        <textarea id="r-paper" required maxlength="20000" placeholder="Paste your position paper here..."></textarea>
+        <button type="button" class="primary" id="research-btn" onclick="runResearch()">Check claims</button>
+        <button type="button" class="primary secondary" onclick="fillSample('research')">Try the sample</button>
+        <div id="research-result" class="result hidden" aria-live="polite"></div>
       </div>
 
-      <div id="score" class="panel hidden">
-        <label>Your country</label>
-        <input id="s-country" placeholder="Egypt" />
-        <label>Committee</label>
-        <input id="s-committee" placeholder="Security Council" />
-        <label>Topic</label>
-        <input id="s-topic" placeholder="The Grand Ethiopian Renaissance Dam" />
-        <label>Other countries</label>
-        <input id="s-others" placeholder="Ethiopia, Sudan, United States" />
-        <label>Opening speech</label>
-        <textarea id="s-speech" placeholder="Paste the opening speech you gave..."></textarea>
-        <label>Answers during the session</label>
-        <textarea id="s-answers" placeholder="Paste any answers you gave. One per line is fine."></textarea>
-        <button class="primary" onclick="runScore()">Score session</button>
-        <div id="score-result" class="result hidden"></div>
+      <div id="score" role="tabpanel" aria-labelledby="tab-score" class="panel hidden">
+        <label for="s-country">Your country</label>
+        <input id="s-country" required maxlength="300" autocomplete="off" placeholder="Egypt" />
+        <label for="s-committee">Committee</label>
+        <input id="s-committee" required maxlength="300" autocomplete="off" placeholder="Security Council" />
+        <label for="s-topic">Topic</label>
+        <input id="s-topic" required maxlength="300" autocomplete="off" placeholder="The Grand Ethiopian Renaissance Dam" />
+        <label for="s-others">Other countries</label>
+        <input id="s-others" maxlength="300" autocomplete="off" placeholder="Ethiopia, Sudan, United States" />
+        <label for="s-speech">Opening speech</label>
+        <textarea id="s-speech" required maxlength="20000" placeholder="Paste the opening speech you gave..."></textarea>
+        <label for="s-answers">Answers during the session</label>
+        <textarea id="s-answers" maxlength="20000" placeholder="Paste any answers you gave to points of information or in caucus. One per line."></textarea>
+        <p class="hint">Optional. Each line is scored as a separate answer.</p>
+        <button type="button" class="primary" id="score-btn" onclick="runScore()">Score session</button>
+        <button type="button" class="primary secondary" onclick="fillSample('score')">Try the sample</button>
+        <div id="score-result" class="result hidden" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -237,9 +281,9 @@
       <div style="max-width: 720px; margin: 0 auto;">
         <p>Delegate AI was created so delegates can practice under pressure without an AI writing their speeches for them.</p>
         <br>
-        <p>Every agent follows one golden rule: the AI argues, questions, and scores — the student thinks and writes. Guardrails block requests to “write it for me” and block the AI from handing over sample wording.</p>
+        <p>Every agent follows one golden rule: the AI argues, questions, and scores — the student thinks and writes. Guardrails stop the AI from handing over sample wording, and any reply that tries is regenerated or blocked.</p>
         <br>
-        <p>The three tools cover the core of conference preparation: attacking weak points, checking research, and receiving a structured chair score. Sessions can be saved locally so you can review what improved between conferences.</p>
+        <p>The three tools cover the core of conference preparation: attacking weak points, checking research, and receiving a structured chair score. Results can be saved in your browser so you can review what improved between conferences.</p>
         <br>
         <p>This is a student-focused project. It is not a replacement for research or for writing your own positions — it is a sparring partner that makes you better at both.</p>
       </div>
@@ -250,7 +294,7 @@
     <div class="container">
       <h2>Your dashboard</h2>
       <p class="section-sub">Saved sessions (stored locally in your browser).</p>
-      <div id="saved-list"></div>
+      <div id="saved-list" style="max-width:760px; margin:0 auto;"></div>
       <p id="no-saved" style="text-align:center; color:var(--text-secondary); margin-top:1rem;">No saved sessions yet. Run a tool and click “Save this result”.</p>
     </div>
   </section>
@@ -263,14 +307,19 @@
         <div class="card" style="margin-bottom:1rem;">
           <h3>Account</h3>
           <p id="account-status">Not signed in.</p>
-          <button class="primary" onclick="toggleAuth()" style="margin-top:0.75rem;">Sign in / Sign up</button>
-          <button class="primary" style="background:#ff3b30; margin-left:0.5rem;" onclick="deleteAccount()">Delete account</button>
+          <div class="btn-row">
+            <button type="button" class="primary" id="account-btn" onclick="toggleAuth()">Sign in / Sign up</button>
+            <button type="button" class="primary danger hidden" id="delete-btn" onclick="deleteAccount()">Delete account</button>
+          </div>
+          <p class="hint" id="auth-note"></p>
         </div>
         <div class="card">
           <h3>Data</h3>
-          <p>All saved sessions stay in your browser’s local storage.</p>
-          <button class="primary" onclick="exportData()" style="margin-top:0.75rem;">Export saved data</button>
-          <button class="primary" style="background:#86868b;" onclick="clearAll()">Clear all saved sessions</button>
+          <p>Saved sessions stay in this browser’s local storage. They are not uploaded and do not follow you to another device.</p>
+          <div class="btn-row">
+            <button type="button" class="primary" onclick="exportData()">Export saved data</button>
+            <button type="button" class="primary secondary" onclick="clearAll()">Clear all saved sessions</button>
+          </div>
         </div>
       </div>
     </div>
@@ -278,101 +327,205 @@
 
   <footer>
     <p>Delegate AI · The AI argues. The student thinks.</p>
-    <p style="margin-top:0.5rem; font-size:0.8rem;">Cookies are used only for essential site function. No tracking.</p>
+    <p style="margin-top:0.5rem; font-size:0.8rem;">Only essential cookies (for sign-in) and local storage (for saved sessions) are used. No tracking or ads.</p>
+    <p style="margin-top:0.5rem; font-size:0.8rem;">Text you submit is sent to an AI provider to generate feedback. Do not paste personal information. · v__AGENT_VERSION__</p>
   </footer>
 
-  <div class="cookie-banner" id="cookie-banner">
-    <span>This site uses essential cookies to remember your preferences and saved sessions.</span>
-    <button onclick="acceptCookies()">Accept</button>
+  <div class="cookie-banner hidden" id="cookie-banner" role="region" aria-label="Cookie notice">
+    <span>We only use essential cookies for sign-in and your browser’s storage for saved sessions. No tracking.</span>
+    <button type="button" onclick="acceptCookies()">OK</button>
   </div>
 
   <script>
+    // ---------------------------------------------------------------------
+    // Helpers
+    // ---------------------------------------------------------------------
+    const $ = id => document.getElementById(id);
+
+    // Everything from the AI or the user goes through esc() before it is
+    // put into the page, so pasted text or a model reply can never inject HTML.
+    function esc(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function store(key, fallback) {
+      try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+      catch { return fallback; }
+    }
+    function storeSet(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+      catch { alert("Your browser blocked saving (storage full or private mode)."); return false; }
+    }
+
+    // ---------------------------------------------------------------------
+    // Cookie notice
+    // ---------------------------------------------------------------------
     function acceptCookies() {
-      localStorage.setItem("cookiesAccepted", "true");
-      document.getElementById("cookie-banner").style.display = "none";
+      storeSet("cookiesAccepted", true);
+      $("cookie-banner").classList.add("hidden");
     }
-    if (localStorage.getItem("cookiesAccepted") === "true") {
-      document.getElementById("cookie-banner").style.display = "none";
+    if (store("cookiesAccepted", false) !== true) $("cookie-banner").classList.remove("hidden");
+
+    // ---------------------------------------------------------------------
+    // Sign-in with Clerk (optional - the tools work without an account)
+    // ---------------------------------------------------------------------
+    // The server fills this in from CLERK_PUBLISHABLE_KEY (see app.py).
+    const CLERK_KEY_RAW = "__CLERK_PUBLISHABLE_KEY__";
+    const CLERK_KEY = CLERK_KEY_RAW.startsWith("pk_") ? CLERK_KEY_RAW
+      : "pk_test_cHJvbW90ZWQtZ2hvc3QtODIzOC5jbGVyay5hY2NvdW50cy5kZXYk";
+    let clerk = null;
+    let clerkFailed = false;
+
+    function clerkScriptUrl(key) {
+      // The key encodes the Clerk Frontend API host, e.g. "xyz.clerk.accounts.dev$".
+      const host = atob(key.split("_")[2] || "").replace(/\$$/, "");
+      if (!/^[a-z0-9.-]+$/i.test(host)) throw new Error("Invalid Clerk key");
+      return `https://${host}/npm/@clerk/clerk-js@5/dist/clerk.browser.js`;
     }
 
-    let clerk;
-    async function initClerk() {
-      clerk = window.Clerk;
-      await clerk.load();
-      updateAuthUI();
-      clerk.addListener(() => updateAuthUI());
+    function loadClerk() {
+      try {
+        const script = document.createElement("script");
+        script.async = true;
+        script.crossOrigin = "anonymous";
+        script.dataset.clerkPublishableKey = CLERK_KEY;
+        script.src = clerkScriptUrl(CLERK_KEY);
+        script.onload = async () => {
+          try {
+            await window.Clerk.load();
+            clerk = window.Clerk;
+            clerk.addListener(updateAuthUI);
+          } catch (err) {
+            console.error("Clerk failed to start", err);
+            clerkFailed = true;
+          }
+          updateAuthUI();
+        };
+        script.onerror = () => { clerkFailed = true; updateAuthUI(); };
+        document.head.appendChild(script);
+      } catch (err) {
+        console.error(err);
+        clerkFailed = true;
+        updateAuthUI();
+      }
     }
+
     function updateAuthUI() {
-      const btn = document.getElementById("auth-btn");
-      const status = document.getElementById("account-status");
-      if (clerk && clerk.user) {
-        btn.textContent = "Sign out";
-        status.textContent = `Signed in as ${clerk.user.primaryEmailAddress?.emailAddress || "user"}`;
-      } else {
-        btn.textContent = "Sign in";
-        status.textContent = "Not signed in.";
-      }
+      const signedIn = !!(clerk && clerk.user);
+      $("auth-btn").textContent = signedIn ? "Sign out" : "Sign in";
+      $("account-btn").textContent = signedIn ? "Sign out" : "Sign in / Sign up";
+      $("delete-btn").classList.toggle("hidden", !signedIn);
+      const email = signedIn ? (clerk.user.primaryEmailAddress?.emailAddress || clerk.user.username || "your account") : "";
+      $("account-status").textContent = signedIn ? `Signed in as ${email}.` : "Not signed in. An account is optional: every tool works without one.";
+      $("auth-note").textContent = clerkFailed
+        ? "Sign-in could not load. Check your connection or ad blocker and reload the page."
+        : (!clerk ? "Loading sign-in…" : "");
     }
-    function toggleAuth() {
-      if (clerk && clerk.user) {
-        clerk.signOut();
-      } else if (clerk) {
-        clerk.openSignIn();
-      }
-    }
-    function deleteAccount() {
-      if (clerk && clerk.user && confirm("Delete your account permanently? This cannot be undone.")) {
-        clerk.user.delete();
-      }
-    }
-    window.addEventListener("load", () => {
-      if (window.Clerk) initClerk();
-      else setTimeout(initClerk, 800);
-    });
 
-    function saveSession(type, title, data) {
-      const sessions = JSON.parse(localStorage.getItem("munSessions") || "[]");
+    async function toggleAuth() {
+      if (clerkFailed) { updateAuthUI(); alert("Sign-in is not available right now. Please reload the page."); return; }
+      if (!clerk) { alert("Sign-in is still loading. Try again in a second."); return; }
+      if (clerk.user) await clerk.signOut();
+      else clerk.openSignIn();
+    }
+
+    async function deleteAccount() {
+      if (!(clerk && clerk.user)) return;
+      if (!confirm("Delete your account permanently? This cannot be undone.")) return;
+      try {
+        await clerk.user.delete();
+        await clerk.signOut().catch(() => {});
+        alert("Your account has been deleted.");
+      } catch (err) {
+        console.error(err);
+        alert("The account could not be deleted: " + (err?.errors?.[0]?.message || err.message || "unknown error"));
+      }
+      updateAuthUI();
+    }
+
+    updateAuthUI();
+    loadClerk();
+
+    // ---------------------------------------------------------------------
+    // Saved sessions (this browser only)
+    // ---------------------------------------------------------------------
+    const TOOL_NAMES = { analyse: "Opposing Delegate", research: "Research Checker", score: "Chair Score" };
+    const lastResult = {};   // latest result per tool, ready to save
+
+    function saveResult(tool) {
+      const entry = lastResult[tool];
+      if (!entry) return;
+      const sessions = store("munSessions", []);
       sessions.unshift({
-        id: Date.now(),
-        type,
-        title,
-        data,
+        id: Date.now() * 1000 + Math.floor(Math.random() * 1000),
+        tool,
+        type: TOOL_NAMES[tool],
+        title: entry.title,
+        data: entry.data,
         date: new Date().toLocaleString()
       });
-      localStorage.setItem("munSessions", JSON.stringify(sessions.slice(0, 50)));
-      renderDashboard();
-    }
-    function renderDashboard() {
-      const sessions = JSON.parse(localStorage.getItem("munSessions") || "[]");
-      const list = document.getElementById("saved-list");
-      const none = document.getElementById("no-saved");
-      if (!sessions.length) {
-        list.innerHTML = "";
-        none.style.display = "block";
-        return;
+      if (storeSet("munSessions", sessions.slice(0, 50))) {
+        renderDashboard();
+        const btn = $(`${tool}-save`);
+        if (btn) { btn.textContent = "Saved ✓"; btn.disabled = true; }
       }
-      none.style.display = "none";
+    }
+
+    function renderSaved(s) {
+      const tool = s.tool || Object.keys(TOOL_NAMES).find(k => TOOL_NAMES[k] === s.type);
+      if (tool && RENDER[tool]) return RENDER[tool](s.data, false);
+      return `<pre style="white-space:pre-wrap">${esc(JSON.stringify(s.data, null, 2))}</pre>`;
+    }
+
+    function renderDashboard() {
+      const sessions = store("munSessions", []);
+      const list = $("saved-list");
+      $("no-saved").style.display = sessions.length ? "none" : "block";
       list.innerHTML = sessions.map(s => `
         <div class="saved-item">
-          <strong>${s.type}</strong> — ${s.title}<br>
-          <span style="color:var(--text-secondary); font-size:0.85rem;">${s.date}</span>
-          <button class="primary" style="margin-top:0.5rem; padding:0.4rem 1rem; font-size:0.85rem;" onclick="viewSession(${s.id})">View</button>
-        </div>
-      `).join("");
+          <strong>${esc(s.type)}</strong> · ${esc(s.title)}<br>
+          <span style="color:var(--text-secondary); font-size:0.85rem;">${esc(s.date)}</span>
+          <div class="row">
+            <button type="button" class="primary small" data-view="${esc(s.id)}" aria-expanded="false">View</button>
+            <button type="button" class="primary small secondary" data-delete="${esc(s.id)}">Delete</button>
+          </div>
+          <div class="detail hidden" id="detail-${esc(s.id)}"></div>
+        </div>`).join("");
     }
-    function viewSession(id) {
-      const sessions = JSON.parse(localStorage.getItem("munSessions") || "[]");
-      const s = sessions.find(x => x.id === id);
-      if (s) alert(JSON.stringify(s.data, null, 2));
-    }
+
+    $("saved-list").addEventListener("click", e => {
+      const view = e.target.closest("[data-view]");
+      const del = e.target.closest("[data-delete]");
+      const sessions = store("munSessions", []);
+      if (view) {
+        const s = sessions.find(x => String(x.id) === view.dataset.view);
+        const box = $(`detail-${view.dataset.view}`);
+        if (!s || !box) return;
+        const open = box.classList.toggle("hidden") === false;
+        if (open && !box.innerHTML) box.innerHTML = renderSaved(s);
+        view.textContent = open ? "Hide" : "View";
+        view.setAttribute("aria-expanded", String(open));
+      } else if (del) {
+        if (!confirm("Delete this saved session?")) return;
+        storeSet("munSessions", sessions.filter(x => String(x.id) !== del.dataset.delete));
+        renderDashboard();
+      }
+    });
+
     function exportData() {
-      const data = localStorage.getItem("munSessions") || "[]";
-      const blob = new Blob([data], { type: "application/json" });
+      const blob = new Blob([JSON.stringify(store("munSessions", []), null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "mun-sessions.json";
+      a.href = url;
+      a.download = "delegate-ai-sessions.json";
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+
     function clearAll() {
       if (confirm("Clear all saved sessions?")) {
         localStorage.removeItem("munSessions");
@@ -381,128 +534,261 @@
     }
     renderDashboard();
 
-    document.querySelectorAll(".tab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-        document.querySelectorAll(".panel").forEach(p => p.classList.add("hidden"));
-        tab.classList.add("active");
-        document.getElementById(tab.dataset.tab).classList.remove("hidden");
+    // ---------------------------------------------------------------------
+    // Tabs (click or arrow keys)
+    // ---------------------------------------------------------------------
+    const tabs = [...document.querySelectorAll(".tab")];
+    function selectTab(tab, focus) {
+      tabs.forEach(t => {
+        const on = t === tab;
+        t.classList.toggle("active", on);
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        $(t.dataset.tab).classList.toggle("hidden", !on);
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => selectTab(tab));
+      tab.addEventListener("keydown", e => {
+        if (e.key === "ArrowRight") selectTab(tabs[(i + 1) % tabs.length], true);
+        if (e.key === "ArrowLeft") selectTab(tabs[(i - 1 + tabs.length) % tabs.length], true);
       });
     });
 
+    // ---------------------------------------------------------------------
+    // Sample data so a first-time visitor can try every tool in one click
+    // ---------------------------------------------------------------------
+    const SAMPLE_CTX = { country: "Egypt", opponent: "Ethiopia", committee: "Security Council",
+                         topic: "The Grand Ethiopian Renaissance Dam", others: "Ethiopia, Sudan, United States, China" };
+    const SAMPLE_SPEECH = `Honourable Chair, distinguished delegates,
+
+The Arab Republic of Egypt has depended on the Nile for thousands of years. Ninety-seven percent of our fresh water comes from this river. The Grand Ethiopian Renaissance Dam threatens millions of Egyptians who rely on it for drinking water and farming.
+
+Egypt does not oppose development in Ethiopia. However, any project on the Nile must respect Egypt's fair share of the Nile and must not cause significant harm to downstream countries.
+
+Egypt calls on this Council to support a legally binding agreement on the filling and operation of the dam. We are open to dialogue and believe a peaceful solution is possible if all parties act in good faith.
+
+Thank you.`;
+    const SAMPLE_PAPER = `Egypt is one of the most water-scarce countries in the world. Ninety-seven percent of our fresh water comes from this river, and our population of over 100 million people depends on it for drinking water and agriculture.
+
+Egypt's rights to the Nile are protected by the 1959 Nile Waters Agreement signed by all Nile Basin countries. In 2015, Egypt, Ethiopia and Sudan signed the Declaration of Principles (UN Treaty Collection), in which all three agreed not to cause significant harm to one another.
+
+Today the dam is 50 percent complete, which means there is still time to agree on rules for filling and operating it. Studies show that filling the reservoir too quickly could cut Egypt's water supply by a quarter.
+
+Egypt calls on the Security Council to support a legally binding agreement on the filling and operation of the dam, with a clear mechanism for resolving disputes during droughts.`;
+    const SAMPLE_ANSWERS = `Egypt fully respects Ethiopia's right to development, as long as it does not cause significant harm downstream.
+Sudan's interests are protected by the same principle of no significant harm in the 2015 Declaration of Principles.
+The African Union could monitor the agreement with technical support from the World Bank.`;
+
+    function fillSample(tool) {
+      const prefix = { analyse: "a", research: "r", score: "s" }[tool];
+      const set = (id, v) => { const el = $(`${prefix}-${id}`); if (el) el.value = v; };
+      set("country", SAMPLE_CTX.country);
+      set("opponent", SAMPLE_CTX.opponent);
+      set("committee", SAMPLE_CTX.committee);
+      set("topic", SAMPLE_CTX.topic);
+      set("others", SAMPLE_CTX.others);
+      set("speech", SAMPLE_SPEECH);
+      set("paper", SAMPLE_PAPER);
+      set("answers", SAMPLE_ANSWERS);
+    }
+
+    // ---------------------------------------------------------------------
+    // Talking to the API
+    // ---------------------------------------------------------------------
     async function call(endpoint, body) {
-      const res = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || JSON.stringify(data));
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 90000);
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+      } catch (err) {
+        throw new Error(err.name === "AbortError"
+          ? "The request took too long. Try a shorter text or try again."
+          : "Could not reach the server. Check your internet connection.");
+      } finally {
+        clearTimeout(timer);
+      }
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch { /* not JSON, e.g. a hosting error page */ }
+      if (!res.ok) {
+        let msg = data && data.detail;
+        if (Array.isArray(msg)) msg = msg.map(d => d.msg || JSON.stringify(d)).join(" ");
+        if (!msg) msg = res.status === 504 ? "The server timed out. Please try again."
+                                           : `The server returned an error (${res.status}).`;
+        throw new Error(msg);
+      }
+      if (!data) throw new Error("The server sent an unexpected reply.");
       return data;
     }
 
-    function showLoading(id) {
-      const el = document.getElementById(id);
-      el.classList.remove("hidden", "error");
-      el.textContent = "Running...";
+    function fields(prefix, names) {
+      const out = {};
+      const missing = [];
+      names.forEach(([key, id, label, required]) => {
+        const el = $(`${prefix}-${id}`);
+        out[key] = el.value.trim();
+        if (required && !out[key]) missing.push(label);
+      });
+      return { values: out, missing };
     }
-    function showError(id, msg) {
-      const el = document.getElementById(id);
+
+    function showLoading(tool) {
+      const el = $(`${tool}-result`);
+      el.classList.remove("hidden", "error");
+      el.innerHTML = `<p><span class="spinner" aria-hidden="true"></span>Working on it… this can take up to a minute.</p>`;
+      $(`${tool}-btn`).disabled = true;
+    }
+    function showError(tool, msg) {
+      const el = $(`${tool}-result`);
       el.classList.remove("hidden");
       el.classList.add("error");
       el.textContent = "Error: " + msg;
     }
+    function done(tool) { $(`${tool}-btn`).disabled = false; }
 
-    async function runAnalyse() {
-      showLoading("analyse-result");
-      try {
-        const data = await call("/analyse", {
-          speech: document.getElementById("a-speech").value,
-          country: document.getElementById("a-country").value,
-          opponent: document.getElementById("a-opponent").value,
-          committee: document.getElementById("a-committee").value,
-          topic: document.getElementById("a-topic").value
-        });
+    function showResult(tool, title, data) {
+      lastResult[tool] = { title, data };
+      const el = $(`${tool}-result`);
+      el.classList.remove("error");
+      el.innerHTML = RENDER[tool](data, true) +
+        `<button type="button" class="primary" id="${tool}-save">Save this result</button>`;
+      $(`${tool}-save`).addEventListener("click", () => saveResult(tool));
+    }
+
+    // ---------------------------------------------------------------------
+    // Rendering results (also used for saved sessions on the dashboard)
+    // ---------------------------------------------------------------------
+    const STATUS = {
+      ok: ["OK", "ok"],
+      needs_source: ["Needs source", "warn"],
+      possibly_outdated: ["Possibly out of date", "warn"],
+      check_accuracy: ["Check accuracy", "bad"]
+    };
+
+    function safeUrl(url) {
+      try { const u = new URL(url); return ["https:", "http:"].includes(u.protocol) ? u.href : ""; }
+      catch { return ""; }
+    }
+
+    const RENDER = {
+      analyse(data, heading) {
         const points = data.weak_points || [];
-        let html = `<h3>Weak points and how to improve</h3>`;
-        if (!points.length) html += "<p>No weak points were returned.</p>";
-        else {
-          points.forEach((p, i) => {
-            html += `
-              <div class="point">
-                <p><strong>${i + 1}. Weak point:</strong> “${p.quote || ""}”</p>
-                <p><strong>Why it is weak:</strong> ${p.problem || "It needs more support."}</p>
-                <p><strong>What an opposing delegate would ask:</strong> ${p.attack || ""}</p>
-                <p><strong>How to improve before the conference:</strong> Add a specific treaty, date, or number to back this claim. Prepare a short, concrete answer that names the source and explains why it supports your country’s position.</p>
-              </div>`;
-          });
-          html += `<p><strong>Pre-conference preparation:</strong> Look up the key treaties and data related to this topic for both your country and the opponent. Write down 2–3 concrete solutions (who does what, by when) so you are not left with vague promises.</p>`;
-        }
-        html += `<button class="primary" onclick='saveSession("Opposing Delegate", document.getElementById("a-country").value || "Session", ${JSON.stringify(data)})'>Save this result</button>`;
-        document.getElementById("analyse-result").innerHTML = html;
-      } catch (err) { showError("analyse-result", err.message); }
-    }
-
-    async function runResearch() {
-      showLoading("research-result");
-      try {
-        const data = await call("/research", {
-          paper: document.getElementById("r-paper").value,
-          country: document.getElementById("r-country").value,
-          committee: document.getElementById("r-committee").value,
-          topic: document.getElementById("r-topic").value
+        let html = heading ? `<h3>Weak points ${esc(data._opponent || "an opposing delegate")} would attack</h3>` : "";
+        if (!points.length) return html + "<p>No weak points were returned.</p>";
+        points.forEach((p, i) => {
+          html += `
+            <div class="point">
+              <p><strong>${i + 1}. Weak point:</strong> “${esc(p.quote)}”</p>
+              <p><strong>Why it is weak:</strong> ${esc(p.problem || "It needs more support.")}</p>
+              <p><strong>What an opposing delegate would ask:</strong> ${esc(p.attack)}</p>
+            </div>`;
         });
+        html += `<p><strong>Before the conference:</strong> for each point, find a specific treaty, date or figure and its source, and prepare a short, concrete answer in your own words. Have 2–3 concrete solutions ready (who does what, by when) so you are not left with vague promises.</p>`;
+        return html;
+      },
+
+      research(data, heading) {
         const claims = data.claims || [];
-        const coverage = data.source_coverage;
-        let html = `<h3>Research check</h3>`;
-        if (coverage != null) html += `<p>Source coverage: ${coverage}% of the claims have a source in the paper.</p>`;
-        if (!claims.length) html += "<p>No claims were found.</p>";
-        else {
-          claims.forEach((c, i) => {
-            const status = (c.status || "needs source").replace(/_/g, " ");
-            html += `
-              <div class="point">
-                <p><strong>${i + 1}. Claim:</strong> “${c.text || ""}”</p>
-                <p><strong>Status:</strong> ${status}. ${c.why || ""}</p>
-                ${c.search_query ? `<p><strong>Start here:</strong> Search for “${c.search_query}” (Wikipedia or a primary source).</p>` : ""}
-              </div>`;
-          });
+        let html = heading ? `<h3>Research check</h3>` : "";
+        if (data.source_coverage != null) {
+          const flagged = claims.filter(c => c.status !== "ok").length;
+          html += `<p>${claims.length} claims found · ${esc(data.source_coverage)}% have a source in the paper · <strong>${flagged} need attention</strong>.</p>`;
         }
-        html += `<button class="primary" onclick='saveSession("Research Checker", document.getElementById("r-country").value || "Session", ${JSON.stringify(data)})'>Save this result</button>`;
-        document.getElementById("research-result").innerHTML = html;
-      } catch (err) { showError("research-result", err.message); }
-    }
-
-    async function runScore() {
-      showLoading("score-result");
-      const speech = document.getElementById("s-speech").value.trim();
-      const answers = document.getElementById("s-answers").value.trim();
-      if (!speech) { showError("score-result", "Please paste the opening speech."); return; }
-      const history = [{ role: "user", content: `[Opening speech]: ${speech}` }];
-      if (answers) answers.split("\n").filter(a => a.trim()).forEach(a => history.push({ role: "user", content: `[Answer]: ${a.trim()}` }));
-      try {
-        const data = await call("/score", {
-          country: document.getElementById("s-country").value,
-          committee: document.getElementById("s-committee").value,
-          topic: document.getElementById("s-topic").value,
-          other_countries: document.getElementById("s-others").value,
-          history
+        if (!claims.length) return html + "<p>No claims were found.</p>";
+        const order = ["check_accuracy", "possibly_outdated", "needs_source", "ok"];
+        [...claims].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)).forEach(c => {
+          const [label, cls] = STATUS[c.status] || STATUS.needs_source;
+          const links = (c.lookups || []).map(r => {
+            const url = safeUrl(r.url);
+            return url ? `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></li>` : "";
+          }).join("");
+          html += `
+            <div class="point">
+              <p><span class="badge ${cls}">${esc(label)}</span></p>
+              <p style="margin-top:0.5rem;"><strong>Claim:</strong> “${esc(c.text)}”</p>
+              ${c.why ? `<p><strong>Why:</strong> ${esc(c.why)}</p>` : ""}
+              ${links ? `<p><strong>Start here:</strong></p><ul>${links}</ul>`
+                      : (c.status !== "ok" && c.search_query ? `<p><strong>Search for:</strong> “${esc(c.search_query)}” (then find a primary source).</p>` : "")}
+            </div>`;
         });
+        html += `<p class="hint">Links are starting points, not proof. Find the original source (UN documents, government sites, reputable news) before citing.</p>`;
+        return html;
+      },
+
+      score(data, heading) {
         const card = data.card || [];
-        let html = `<h3>Chair score</h3>`;
+        let html = heading ? `<h3>Chair score</h3>` : "";
+        html += `<p style="font-size:1.15rem;"><strong>${esc(data.total)} / ${esc(data.max_total)}</strong> (${esc(data.percent)}%) · ${esc(data.award || "No award band")}</p>`;
+        if (data.overall) html += `<p style="margin-bottom:1rem;">${esc(data.overall)}</p>`;
         card.forEach(c => {
           html += `
             <div class="point">
-              <p><strong>${c.criterion}:</strong> ${c.score} out of ${c.max}.</p>
-              <p>Evidence: ${c.evidence || "None given."}</p>
-              <p>Work on: ${c.work_on || "None given."}</p>
+              <p><strong>${esc(c.criterion)}:</strong> ${esc(c.score)} / ${esc(c.max)}</p>
+              <p><strong>Evidence:</strong> ${esc(c.evidence || "None given.")}</p>
+              <p><strong>Work on:</strong> ${esc(c.work_on || "None given.")}</p>
             </div>`;
         });
-        html += `<p><strong>Total:</strong> ${data.total} out of ${data.max_total} (${data.percent}%). Award: ${data.award || "Not given"}.</p>`;
-        if (data.overall) html += `<p>${data.overall}</p>`;
-        html += `<button class="primary" onclick='saveSession("Chair Score", document.getElementById("s-country").value || "Session", ${JSON.stringify(data)})'>Save this result</button>`;
-        document.getElementById("score-result").innerHTML = html;
-      } catch (err) { showError("score-result", err.message); }
+        return html;
+      }
+    };
+
+    // ---------------------------------------------------------------------
+    // The three tools
+    // ---------------------------------------------------------------------
+    async function runAnalyse() {
+      const { values, missing } = fields("a", [
+        ["country", "country", "Your country", true], ["opponent", "opponent", "Opponent", true],
+        ["committee", "committee", "Committee", true], ["topic", "topic", "Topic", true],
+        ["speech", "speech", "Speech", true]]);
+      if (missing.length) return showError("analyse", `Please fill in: ${missing.join(", ")}.`);
+      showLoading("analyse");
+      try {
+        const data = await call("/analyse", values);
+        data._opponent = values.opponent;
+        showResult("analyse", `${values.country} vs ${values.opponent}`, data);
+      } catch (err) { showError("analyse", err.message); }
+      finally { done("analyse"); }
+    }
+
+    async function runResearch() {
+      const { values, missing } = fields("r", [
+        ["country", "country", "Your country", true], ["committee", "committee", "Committee", true],
+        ["topic", "topic", "Topic", true], ["paper", "paper", "Position paper", true]]);
+      if (missing.length) return showError("research", `Please fill in: ${missing.join(", ")}.`);
+      showLoading("research");
+      try {
+        const data = await call("/research", values);
+        showResult("research", `${values.country} · ${values.topic}`, data);
+      } catch (err) { showError("research", err.message); }
+      finally { done("research"); }
+    }
+
+    async function runScore() {
+      const { values, missing } = fields("s", [
+        ["country", "country", "Your country", true], ["committee", "committee", "Committee", true],
+        ["topic", "topic", "Topic", true], ["other_countries", "others", "Other countries", false],
+        ["speech", "speech", "Opening speech", true], ["answers", "answers", "Answers", false]]);
+      if (missing.length) return showError("score", `Please fill in: ${missing.join(", ")}.`);
+      const history = [{ role: "user", content: `[Opening speech - delegate of ${values.country}]: ${values.speech}` }];
+      values.answers.split("\n").map(a => a.trim()).filter(Boolean).slice(0, 30)
+        .forEach(a => history.push({ role: "user", content: `[Answer - delegate of ${values.country}]: ${a}` }));
+      showLoading("score");
+      try {
+        const data = await call("/score", {
+          country: values.country, committee: values.committee, topic: values.topic,
+          other_countries: values.other_countries, history
+        });
+        showResult("score", `${values.country} · ${values.committee}`, data);
+      } catch (err) { showError("score", err.message); }
+      finally { done("score"); }
     }
   </script>
 </body>

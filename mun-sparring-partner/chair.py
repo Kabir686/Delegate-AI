@@ -66,28 +66,29 @@ def score_session(ctx, history, rubric):
                     purpose="chair_score", required_key="scores", temperature=0.2)
 
     # Python checks the AI's work: known criteria only, scores clamped to range.
-    by_name = {s.get("criterion", "").lower(): s for s in data["scores"]}
+    by_name = {str(s.get("criterion") or "").strip().lower(): s
+               for s in data["scores"] if isinstance(s, dict)}
     card = []
     for c in rubric["criteria"]:
         s = by_name.get(c["name"].lower(), {})
         try:
-            score = max(0, min(int(s.get("score", 0)), c["max"]))
+            score = max(0, min(round(float(s.get("score", 0))), c["max"]))
         except (TypeError, ValueError):
             score = 0
-        work_on = s.get("work_on", "")
+        work_on = str(s.get("work_on") or "")
         if not check_reply(work_on)[0]:
             work_on = "(blocked: it suggested wording)"
         card.append({"criterion": c["name"], "score": score, "max": c["max"],
-                     "evidence": s.get("evidence", ""), "work_on": work_on})
+                     "evidence": str(s.get("evidence") or ""), "work_on": work_on})
 
     total = sum(c["score"] for c in card)
     max_total = sum(c["max"] for c in card)
     percent = round(100 * total / max_total) if max_total else 0
-    award = next(a["award"] for a in sorted(rubric["awards"],
-                                            key=lambda a: -a["min_percent"])
-                 if percent >= a["min_percent"])
+    award = next((a["award"] for a in sorted(rubric["awards"],
+                                             key=lambda a: -a["min_percent"])
+                  if percent >= a["min_percent"]), "No award band")
     return {"card": card, "total": total, "max_total": max_total,
-            "percent": percent, "award": award, "overall": data.get("overall", "")}
+            "percent": percent, "award": award, "overall": str(data.get("overall") or "")}
 
 
 def print_scorecard(result):

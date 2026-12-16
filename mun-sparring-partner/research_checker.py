@@ -18,6 +18,7 @@ Run it:
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from common import HERE, ask_json, check_reply, get_context, read_text, save_session
@@ -41,6 +42,8 @@ def extract_claims(ctx, paper):
                     purpose="check_claims", required_key="claims", temperature=0.2)
     claims = []
     for c in data["claims"]:
+        if not isinstance(c, dict):
+            continue
         status = c.get("status", "needs_source")
         if status not in STATUS_LABELS:
             status = "needs_source"
@@ -53,13 +56,19 @@ def extract_claims(ctx, paper):
 
 # STEP 2 - LOOK UP (tool use) -------------------------------------------------
 def look_up(claims):
-    used_tool = 0
+    """Search every flagged claim. Searches run in parallel so a long paper
+    does not take (claims x 8 seconds) when Wikipedia is slow."""
+    todo = []
     for c in claims:
         c["lookups"] = []
         if c["status"] != "ok" and c.get("search_query"):
-            c["lookups"] = wikipedia_search(c["search_query"])
-            used_tool += 1
-    return used_tool
+            todo.append(c)
+    if todo:
+        with ThreadPoolExecutor(max_workers=min(8, len(todo))) as pool:
+            for c, results in zip(todo, pool.map(
+                    lambda c: wikipedia_search(c["search_query"]), todo)):
+                c["lookups"] = results
+    return len(todo)
 
 
 # STEP 3 - REPORT -------------------------------------------------------------

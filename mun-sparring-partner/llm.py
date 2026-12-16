@@ -23,6 +23,10 @@ API_KEY = os.getenv("API_KEY", "")
 _client = None
 
 
+class ConfigError(RuntimeError):
+    """Settings are missing (API key, model...). Shown to the user as-is."""
+
+
 def _get_client():
     """Create the API client once and reuse it."""
     global _client
@@ -30,10 +34,13 @@ def _get_client():
         from openai import OpenAI  # works with any OpenAI-compatible API
 
         if not API_KEY:
-            raise SystemExit("No API_KEY found. Add it to your .env file.")
+            raise ConfigError("No API_KEY found. Add it to your .env file "
+                              "(or the Vercel environment variables).")
         if not MODEL:
-            raise SystemExit("No MODEL set. Add it to your .env file.")
-        _client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+            raise ConfigError("No MODEL set. Add it to your .env file "
+                              "(or the Vercel environment variables).")
+        # A timeout keeps a slow provider from hanging the web request forever.
+        _client = OpenAI(api_key=API_KEY, base_url=BASE_URL, timeout=45, max_retries=1)
     return _client
 
 
@@ -52,7 +59,10 @@ def ask_model(messages, purpose="chat", temperature=0.7):
         messages=messages,
         temperature=temperature,
     )
-    return response.choices[0].message.content.strip()
+    content = response.choices[0].message.content
+    if not content:
+        raise RuntimeError("The AI model returned an empty reply.")
+    return content.strip()
 
 
 # ---------------------------------------------------------------------------
