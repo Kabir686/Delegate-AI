@@ -1,7 +1,7 @@
 import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { clerkEnabled } from "@/lib/config";
+import { clerkEnabled, clerkPublishableKey } from "@/lib/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,5 +24,5 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     </html>
   );
   // Clerk is only loaded when both keys are in the environment variables.
-  return clerkEnabled ? <ClerkProvider>{page}</ClerkProvider> : page;
+  return clerkEnabled ? <ClerkProvider publishableKey={clerkPublishableKey}>{page}</ClerkProvider> : page;
 }

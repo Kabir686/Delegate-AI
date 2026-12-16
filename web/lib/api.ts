@@ -22,9 +22,14 @@ export function fail(status: number, detail: string) {
 /** If REQUIRE_SIGN_IN=true (and Clerk is set up), only signed-in users can run the tools. */
 async function checkSignIn(): Promise<NextResponse | null> {
   if (!clerkEnabled || !config.requireSignIn) return null;
-  const { auth } = await import("@clerk/nextjs/server");
-  const { userId } = await auth();
-  return userId ? null : fail(401, "Please sign in to use the practice tools.");
+  try {
+    const { auth } = await import("@clerk/nextjs/server");
+    const { userId } = await auth();
+    return userId ? null : fail(401, "Please sign in to use the practice tools.");
+  } catch (err) {
+    console.error("Sign-in check failed:", err);
+    return fail(503, "Sign-in is not working on the server right now. Please try again later.");
+  }
 }
 
 /** Validate the body, run the agent and turn any failure into a clean error. */

@@ -11,9 +11,35 @@ export const config = {
   requireSignIn: (process.env.REQUIRE_SIGN_IN || "").toLowerCase() === "true",
 };
 
-/** Clerk is switched on only when BOTH keys are set. */
-export const clerkEnabled = Boolean(
-  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY,
-);
+/**
+ * Clerk keys, cleaned up (spaces or quotes pasted by mistake are removed).
+ * Clerk is switched on only when BOTH keys are set, look valid and belong to
+ * the same Clerk instance type (both test or both live). Otherwise sign-in
+ * is switched off and the rest of the site keeps working.
+ */
+const tidy = (v?: string) => (v ?? "").trim().replace(/^["']|["']$/g, "").trim();
+export const clerkPublishableKey = tidy(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+// Clerk reads CLERK_SECRET_KEY from the environment itself, so it is checked
+// exactly as written: stray spaces or quotes there switch sign-in off.
+export const clerkSecretKey = process.env.CLERK_SECRET_KEY ?? "";
+
+export function clerkKeysProblem(pk: string, sk: string): string {
+  if (!pk && !sk) return "not set";
+  if (!pk) return "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY is missing";
+  if (!sk) return "CLERK_SECRET_KEY is missing";
+  const pkMode = /^pk_(test|live)_[A-Za-z0-9+/=_-]+$/.exec(pk)?.[1];
+  const skMode = /^sk_(test|live)_[A-Za-z0-9]+$/.exec(sk)?.[1];
+  if (!pkMode) return "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY does not look like a pk_test_/pk_live_ key";
+  if (!skMode) {
+    return tidy(sk) !== sk
+      ? "CLERK_SECRET_KEY has spaces or quotes around it; paste only the key"
+      : "CLERK_SECRET_KEY does not look like an sk_test_/sk_live_ key";
+  }
+  if (pkMode !== skMode) return `the keys do not match (publishable is ${pkMode}, secret is ${skMode})`;
+  return "";
+}
+
+export const clerkProblem = clerkKeysProblem(clerkPublishableKey, clerkSecretKey);
+export const clerkEnabled = clerkProblem === "";
 
 export class ConfigError extends Error {}

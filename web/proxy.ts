@@ -1,23 +1,31 @@
 /**
- * Runs before every page and API request. When Clerk is set up (both keys
- * in the environment) it attaches the signed-in user; otherwise it does
- * nothing, so the site still works without Clerk.
+ * Runs before API requests only. When Clerk is set up it attaches the
+ * signed-in user so the API can check REQUIRE_SIGN_IN. Pages do not go
+ * through here, so a Clerk problem can never take the website down: if
+ * anything goes wrong, the request simply continues without sign-in.
  */
 import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { clerkEnabled, clerkProblem, clerkPublishableKey } from "./lib/config";
 
-const clerkOn = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY && process.env.CLERK_SECRET_KEY);
-const withClerk = clerkMiddleware();
+if (!clerkEnabled && clerkProblem !== "not set") {
+  console.warn(`Clerk sign-in is off: ${clerkProblem}.`);
+}
 
-export default function proxy(req: NextRequest, event: NextFetchEvent) {
-  return clerkOn ? withClerk(req, event) : NextResponse.next();
+const withClerk = clerkEnabled
+  ? clerkMiddleware({ publishableKey: clerkPublishableKey }) // secret key is read from CLERK_SECRET_KEY
+  : null;
+
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  if (!withClerk) return NextResponse.next();
+  try {
+    return await withClerk(req, event);
+  } catch (err) {
+    console.error("Clerk middleware failed; continuing without sign-in:", err);
+    return NextResponse.next();
+  }
 }
 
 export const config = {
-  matcher: [
-    // Skip Next.js internals and static files
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Always run for API routes
-    "/(api|trpc)(.*)",
-  ],
+  matcher: ["/api/:path*"],
 };

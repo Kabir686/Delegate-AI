@@ -4,16 +4,16 @@
  * Sign-in pieces. These are only rendered when Clerk is set up (both keys
  * in the environment), because Clerk's components need <ClerkProvider>.
  */
-import { ClerkFailed, ClerkLoaded, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton, useClerk, useUser } from "@clerk/nextjs";
+import { ClerkFailed, ClerkLoaded, ClerkLoading, Show, SignInButton, UserButton, useClerk, useUser } from "@clerk/nextjs";
 
 export function NavAuth() {
   return (
     <>
       <ClerkLoaded>
-        <SignedOut>
+        <Show when="signed-out">
           <SignInButton mode="modal"><button type="button" className="nav-btn">Sign in</button></SignInButton>
-        </SignedOut>
-        <SignedIn><UserButton /></SignedIn>
+        </Show>
+        <Show when="signed-in"><UserButton /></Show>
       </ClerkLoaded>
       <ClerkFailed><span className="hint" title="Sign-in could not load">Sign-in unavailable</span></ClerkFailed>
     </>
@@ -44,13 +44,13 @@ export function AccountCard({ required }: { required: boolean }) {
         <p>Sign-in could not load. Check your connection or ad blocker and reload the page.</p>
       </ClerkFailed>
       <ClerkLoaded>
-        <SignedIn><SignedInAccount /></SignedIn>
-        <SignedOut>
+        <Show when="signed-in"><SignedInAccount /></Show>
+        <Show when="signed-out">
           <p>Not signed in.{required ? " You need an account to use the practice tools." : " An account is optional: every tool works without one."}</p>
           <div className="btn-row tight">
             <SignInButton mode="modal"><button type="button" className="btn">Sign in / Sign up</button></SignInButton>
           </div>
-        </SignedOut>
+        </Show>
       </ClerkLoaded>
     </>
   );
@@ -58,7 +58,7 @@ export function AccountCard({ required }: { required: boolean }) {
 
 export function SignInNotice() {
   return (
-    <SignedOut>
+    <Show when="signed-out">
       <div className="notice narrow" style={{ marginBottom: "1.5rem" }}>
         Please{" "}
         <SignInButton mode="modal">
@@ -66,6 +66,6 @@ export function SignInNotice() {
         </SignInButton>{" "}
         to use the practice tools. It is free.
       </div>
-    </SignedOut>
+    </Show>
   );
 }

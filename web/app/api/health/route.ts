@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { clerkEnabled, config } from "@/lib/config";
+import { clerkEnabled, clerkProblem, config } from "@/lib/config";
 import { AGENT_VERSION } from "@/lib/prompts";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +13,6 @@ export function GET() {
     model_set: Boolean(config.model),
     api_key_set: Boolean(config.apiKey),
     sign_in: clerkEnabled ? (config.requireSignIn ? "required" : "optional") : "off",
+    ...(clerkEnabled ? {} : { sign_in_off_because: clerkProblem }),
   });
 }
