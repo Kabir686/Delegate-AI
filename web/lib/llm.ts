@@ -25,10 +25,43 @@ export async function askModel(messages: Message[], purpose: Purpose, temperatur
   if (config.provider !== "api") {
     throw new ConfigError(`PROVIDER must be "api" or "mock" (it is "${config.provider}").`);
   }
-  const res = await getClient().chat.completions.create({ model: config.model, messages, temperature });
-  const content = res.choices[0]?.message?.content;
+  const res = await getClient().chat.completions.create({ model: config.model, messages: tidyMessages(messages), temperature });
+  const content = cleanReply(res.choices[0]?.message?.content ?? "");
   if (!content) throw new Error("The AI model returned an empty reply.");
-  return content.trim();
+  return content;
+}
+
+/**
+ * Some providers (Perplexity, for one) only accept: system message(s) first,
+ * then user and assistant turns strictly alternating, starting with the user.
+ * This keeps every request in that shape, which every provider accepts:
+ * system messages are combined, a conversation that starts with the AI gets a
+ * short user turn in front, and back-to-back turns of the same role are joined.
+ */
+export function tidyMessages(messages: Message[]): Message[] {
+  const system = messages.filter((m) => m.role === "system").map((m) => m.content.trim()).filter(Boolean);
+  const out: Message[] = system.length ? [{ role: "system", content: system.join("\n\n") }] : [];
+  for (const m of messages) {
+    if (m.role === "system" || !m.content.trim()) continue;
+    const last = out.at(-1);
+    if (last && last.role === m.role) last.content += `\n\n${m.content}`;
+    else if ((!last || last.role === "system") && m.role === "assistant") {
+      out.push({ role: "user", content: "[The session begins.]" }, { ...m });
+    } else out.push({ ...m });
+  }
+  if (out.at(-1)?.role !== "user") out.push({ role: "user", content: "[Continue.]" });
+  return out;
+}
+
+/** Remove reasoning blocks and citation markers such as [1] or [2][3] that search models add. */
+export function cleanReply(text: string): string {
+  return text
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/<think>[\s\S]*$/i, "")      // an unfinished reasoning block
+    // Citation markers like [1][2], but never a JSON value such as "score": [7].
+    .replace(/(?<![:\[,]\s*)[ \t]*(?:\[\d+\])+/g, "")
+    .replace(/[ \t]+([.,;:!?])/g, "$1")
+    .trim();
 }
 
 /** Models sometimes wrap JSON in ```code fences```. Strip them, then parse. */

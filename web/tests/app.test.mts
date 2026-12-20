@@ -120,3 +120,28 @@ test("sessions saved by the older website still load", () => {
   assert.equal(normalise({ tool: "unknown" }), null);
   assert.equal(parseSessions([{ id: "a", tool: "debate" }, { id: "a", tool: "debate" }]).length, 1); // no duplicates
 });
+
+const { tidyMessages, cleanReply } = await import("../lib/llm");
+
+test("messages are tidied into the strict order Perplexity needs", () => {
+  const out = tidyMessages([
+    { role: "system", content: "Rules." },
+    { role: "system", content: "More rules." },
+    { role: "assistant", content: "First question?" },
+    { role: "user", content: "Answer one." },
+    { role: "user", content: "Answer two." },
+    { role: "assistant", content: "Next question?" },
+  ]);
+  assert.equal(out[0].role, "system");
+  assert.match(out[0].content, /Rules\.\n\nMore rules\./);
+  const rest = out.slice(1);
+  rest.forEach((m, i) => assert.equal(m.role, i % 2 ? "assistant" : "user"));
+  assert.equal(rest.at(-1)?.role, "user");
+  assert.ok(rest.some((m) => m.content === "Answer one.\n\nAnswer two."));
+});
+
+test("replies lose citation markers and hidden reasoning", () => {
+  assert.equal(cleanReply("<think>plan</think>Which treaty [1][2]? It was signed in 1959 [3]."), "Which treaty? It was signed in 1959.");
+  assert.equal(cleanReply('{"a": [1], "b":[2,3], "t":"Nile [4]"}'), '{"a": [1], "b":[2,3], "t":"Nile"}');
+  assert.equal(cleanReply("Answer <think>unfinished"), "Answer");
+});

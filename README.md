@@ -44,7 +44,7 @@ cp .env.example .env.local        # PROVIDER=mock works with no key
 npm run dev                       # open http://localhost:3000
 ```
 
-Other commands: `npm test` (18 checks), `npm run lint` (type check), `npm run build`.
+Other commands: `npm test` (22 checks), `npm run lint` (type check), `npm run build`.
 
 ## Deploy on Vercel
 
@@ -56,16 +56,19 @@ Other commands: `npm test` (18 checks), `npm run lint` (type check), `npm run bu
 
    | Name | Value |
    |---|---|
-   | `PROVIDER` | `api` for real results. Optional: when it is missing, a real model is used as soon as `API_KEY` is set. `mock` = demo mode |
-   | `API_KEY` | your AI provider key |
-   | `MODEL` | e.g. `gpt-4o-mini` |
-   | `BASE_URL` | only for Mistral, Gemini or another OpenAI-compatible provider |
+   | `PROVIDER` | `api` (`mock` = demo mode with fixed example replies) |
+   | `API_KEY` | your Perplexity key, `pplx-...` (perplexity.ai → Settings → API) |
+   | `MODEL` | `sonar` (cheapest) or `sonar-pro` |
+   | `BASE_URL` | `https://api.perplexity.ai` |
    | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from Clerk → API keys (`pk_live_...` or `pk_test_...`) |
    | `CLERK_SECRET_KEY` | from Clerk → API keys (`sk_live_...` or `sk_test_...`) |
    | `REQUIRE_SIGN_IN` | `true` to allow only signed-in users to run the tools (protects your AI credits), otherwise `false` |
 
    Sign-in appears only when **both** Clerk keys are set. Keys live only in
-   these variables, never in the code.
+   these variables, never in the code. Type the values without quotes.
+
+   Another OpenAI-compatible provider works too: OpenAI needs no `BASE_URL`
+   (`MODEL` e.g. `gpt-4o-mini`), others take their own `BASE_URL`.
 4. **Redeploy** after adding or changing variables (Deployments → ⋯ → Redeploy).
 5. Open `https://<your-site>/api/health`. `"ai": "real model"` means results are real.
    If it says `DEMO MODE`, every tool returns the same fixed example about Egypt
