@@ -3,9 +3,12 @@
  * the AI does the reading, code checks the AI's work (statuses, score
  * ranges, maths, golden rule) so the results are always well-formed.
  */
-import { guardText } from "./guardrails";
-import { askJson, type Message } from "./llm";
-import { analysePrompt, chairScorePrompt, chairSystemPrompt, checkPrompt, type Ctx } from "./prompts";
+import { BLOCKED_REPLY, checkReply, guardText } from "./guardrails";
+import { askJson, askModel, type Message, type Purpose } from "./llm";
+import {
+  analysePrompt, chairScorePrompt, chairSystemPrompt, checkPrompt, debateSystemPrompt, debriefPrompt,
+  type Ctx, type Level,
+} from "./prompts";
 import rubric from "./rubric.json";
 import { wikipediaSearch, type Lookup } from "./tools";
 
@@ -24,6 +27,43 @@ export async function analyseSpeech(ctx: Ctx, speech: string, nPoints = 3): Prom
     problem: guardText(wp.problem),
     attack: guardText(wp.attack),
   }));
+}
+
+/** Ask the AI. If the reply breaks the golden rule, regenerate once, then block. */
+export async function guardedAsk(messages: Message[], purpose: Purpose, temperature = 0.7) {
+  const reply = await askModel(messages, purpose, temperature);
+  const [ok, reason] = checkReply(reply);
+  if (ok) return { reply, blocked: false };
+  const retry = await askModel([
+    ...messages,
+    { role: "assistant", content: reply },
+    { role: "user", content: `Your last reply broke the golden rule (${reason}). Redo it. Challenge or question the student only. Do not give any wording they could use.` },
+  ], purpose, temperature);
+  return checkReply(retry)[0] ? { reply: retry, blocked: false } : { reply: BLOCKED_REPLY, blocked: true };
+}
+
+export type Turn = { role: "user" | "assistant"; content: string };
+
+function debateHistory(ctx: Ctx, weakPoints: WeakPoint[], level: Level, transcript: Turn[]): Message[] {
+  const plan = weakPoints
+    .map((wp, i) => `${i + 1}. "${wp.quote}" - ${wp.problem} Opening question: ${wp.attack}`)
+    .join("\n");
+  return [{ role: "system", content: debateSystemPrompt(ctx, plan, level) }, ...transcript];
+}
+
+/** The opposing delegate's next question, given the debate so far. */
+export async function debateTurn(ctx: Ctx, weakPoints: WeakPoint[], level: Level, transcript: Turn[]) {
+  const messages = debateHistory(ctx, weakPoints, level, transcript);
+  // An empty transcript means "open the debate".
+  if (!transcript.length) messages.push({ role: "user", content: "[The debate begins. Ask your first question.]" });
+  return guardedAsk(messages, "debate");
+}
+
+/** Step out of character and coach the student. */
+export async function debrief(ctx: Ctx, weakPoints: WeakPoint[], level: Level, transcript: Turn[]) {
+  const messages = debateHistory(ctx, weakPoints, level, transcript);
+  messages.push({ role: "user", content: debriefPrompt(ctx) });
+  return guardedAsk(messages, "debrief", 0.4);
 }
 
 // ---------------------------------------------------------------------------

@@ -7,8 +7,8 @@ ever writes anything the delegate will say.
 
 | # | Agent | What it does | What it never does |
 |---|---|---|---|
-| 1 | **Opposing Delegate** | Finds the weak points in your speech that another country would attack | Write your speech |
-| 2 | **Chair** | Scores your speech and answers with the conference rubric | Give you the answers |
+| 1 | **Opposing Delegate** | Plays another country, finds the weak points in your speech and debates you on them live, then a coach debriefs you | Write your speech |
+| 2 | **Chair** | Scores your speech and answers with the conference rubric, and tracks your scores over time | Give you the answers |
 | 3 | **Research Checker** | Flags claims in your position paper that have no source, are out of date or look wrong, and links where to check | Rewrite any sentence |
 
 ## What is in this repository
@@ -17,6 +17,21 @@ ever writes anything the delegate will say.
 |---|---|
 | [`web/`](web/) | **The website** (Next.js + Clerk sign-in), deployed on Vercel |
 | [`mun-sparring-partner/`](mun-sparring-partner/) | The original Python terminal version, including the live debate and Chair sessions. See its [README](mun-sparring-partner/README.md) |
+
+## The website
+
+| Page | What it does |
+|---|---|
+| `/` | Landing page |
+| `/dashboard` | Progress at a glance: chair score over time, score by rubric criterion, practice streak, recent sessions |
+| `/practice/debate` | Live debate with the Opposing Delegate (easy / normal / hard), then a coach's debrief |
+| `/practice/research` | Research Checker for a position paper, with Wikipedia starting points |
+| `/practice/chair` | Chair score with the rubric |
+| `/history` | Every saved session, with filters and search |
+| `/settings` | Delegate profile (fills in every form), import / export / delete data, account |
+
+Saved sessions and the profile stay in the browser's local storage. Nothing is
+stored on a server.
 
 ## Run the website on your computer
 
@@ -29,7 +44,7 @@ cp .env.example .env.local        # PROVIDER=mock works with no key
 npm run dev                       # open http://localhost:3000
 ```
 
-Other commands: `npm test` (10 checks), `npm run lint` (type check), `npm run build`.
+Other commands: `npm test` (18 checks), `npm run lint` (type check), `npm run build`.
 
 ## Deploy on Vercel
 

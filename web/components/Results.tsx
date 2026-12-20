@@ -25,7 +25,7 @@ function safeUrl(url?: string) {
 }
 const list = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
 
-function Analyse({ data }: { data: Data }) {
+export function Analyse({ data, advice = true }: { data: Data; advice?: boolean }) {
   const points = list<WeakPoint>(data.weak_points);
   if (!points.length) return <p>No weak points were returned.</p>;
   return (
@@ -37,11 +37,11 @@ function Analyse({ data }: { data: Data }) {
           <p><strong>What an opposing delegate would ask:</strong> {p.attack}</p>
         </div>
       ))}
-      <p>
+      {advice && <p>
         <strong>Before the conference:</strong> for each point, find a specific treaty, date or figure and its
         source, and prepare a short, concrete answer in your own words. Have 2–3 concrete solutions ready (who
         does what, by when) so you are not left with vague promises.
-      </p>
+      </p>}
     </>
   );
 }
@@ -110,14 +110,51 @@ function Score({ data }: { data: Data }) {
   );
 }
 
+type Turn = { role?: string; content?: string; refused?: boolean };
+
+function Debate({ data }: { data: Data }) {
+  const ctx = (data.ctx ?? {}) as Record<string, string>;
+  const transcript = list<Turn>(data.transcript).filter((t) => !t.refused);
+  return (
+    <>
+      <p className="hint" style={{ marginBottom: "1rem" }}>
+        {ctx.country} vs {ctx.opponent} · {ctx.committee} · level: {String(data.level ?? "normal")}
+      </p>
+      {typeof data.debrief === "string" && data.debrief && (
+        <div className="debrief">
+          <h4>Coach’s debrief</h4>
+          <p className="pre">{data.debrief}</p>
+        </div>
+      )}
+      <details className="transcript">
+        <summary>Debate transcript ({transcript.length} turns)</summary>
+        <div className="chat-log static">
+          {transcript.map((t, i) => (
+            <div key={i} className={`bubble ${t.role === "user" ? "me" : "them"}`}>
+              <span className="who">{t.role === "user" ? ctx.country || "You" : ctx.opponent || "Opponent"}</span>
+              <p className="pre">{t.content}</p>
+            </div>
+          ))}
+        </div>
+      </details>
+      <details className="transcript">
+        <summary>Weak points the agent targeted</summary>
+        <Analyse data={{ weak_points: data.weak_points }} advice={false} />
+      </details>
+    </>
+  );
+}
+
 export const TOOL_NAMES: Record<ToolId, string> = {
-  analyse: "Opposing Delegate",
+  debate: "Debate practice",
+  analyse: "Weak points",
   research: "Research Checker",
-  score: "Chair Score",
+  score: "Chair score",
 };
 
 export function ResultView({ tool, data }: { tool: ToolId; data: unknown }) {
   const d = (data && typeof data === "object" ? data : {}) as Data;
+  if (tool === "debate") return <Debate data={d} />;
   if (tool === "analyse") return <Analyse data={d} />;
   if (tool === "research") return <Research data={d} />;
   return <Score data={d} />;

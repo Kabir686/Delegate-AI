@@ -3,6 +3,15 @@
  * student wording ("you could say...", sample answers, long quotes).
  */
 
+/** Guardrail 1: the STUDENT asks the AI to do the work ("write it for me"). */
+export const WRITE_FOR_ME = new RegExp(
+  String.raw`\b(write|draft|rewrite|reword|improve|fix)\b.*\b(speech|paper|answer|reply|` +
+    String.raw`clause|resolution|for me|it)\b`,
+  "i",
+);
+export const REFUSAL = "I won't write it for you, that's the whole point. Try answering in your own words, even roughly.";
+
+/** Guardrail 2: the AI tries to hand the student wording anyway. */
 const LEAK_PHRASES = new RegExp(
   String.raw`\b(you (could|should|might|can) (say|write|argue that)|try saying|` +
     String.raw`here'?s (a|an|your|my) (draft|version|speech|opening|answer|reply)|` +
@@ -22,6 +31,7 @@ export function checkReply(reply: string): [boolean, string] {
   return [true, ""];
 }
 
+export const BLOCKED_REPLY = "(The agent tried to give you wording, so that reply was blocked. Answer in your own words.)";
 export const BLOCKED_TEXT = "(blocked: it suggested wording)";
 
 /** Keep a field only if it follows the golden rule. */

@@ -1,103 +1,86 @@
-import { AccountCard, NavAuth, SignInNotice } from "@/components/Auth";
+import Link from "next/link";
+import { NavAuth } from "@/components/Auth";
 import CookieBanner from "@/components/CookieBanner";
-import { Dashboard, DataSettings } from "@/components/Dashboard";
-import Tools from "@/components/Tools";
-import { clerkEnabled, config } from "@/lib/config";
+import { clerkEnabled } from "@/lib/config";
 import { AGENT_VERSION } from "@/lib/prompts";
 
-const FEATURES = [
-  ["Find weak points fast", "Paste a speech and instantly see the three places an experienced delegate would attack."],
-  ["Check every claim", "The Research Checker flags statistics, treaties and statements that need a source or may be outdated."],
-  ["Get a chair score", "Receive a clear rubric score with evidence and concrete things to work on before the conference."],
-  ["Stay in control", "The golden rule is enforced: the AI never writes your speech, answers or clauses."],
-  ["Save your sessions", "Save results in your browser so you can review past analyses and track improvement."],
-  ["Built for students", "Simple tools designed for real conference preparation, not generic chatbot conversation."],
+const AGENTS = [
+  { href: "/practice/debate", title: "Opposing Delegate", text: "Plays another country, finds the weak points in your speech and questions you on them one at a time. Then a coach debriefs you.", never: "Never writes your speech." },
+  { href: "/practice/research", title: "Research Checker", text: "Flags claims in your position paper that have no source, may be out of date or look wrong, and links where to check.", never: "Never rewrites a sentence." },
+  { href: "/practice/chair", title: "Chair", text: "Scores your speech and answers with the conference rubric, with evidence for every score and one thing to work on.", never: "Never gives you the answers." },
+];
+
+const STEPS = [
+  ["Practise", "Debate an AI opponent, check your position paper or get a chair score."],
+  ["Save", "Keep the results you want. They stay in your browser, nowhere else."],
+  ["Improve", "Your dashboard shows how your chair scores change before the conference."],
 ];
 
 export default function Home() {
-  const signInRequired = clerkEnabled && config.requireSignIn;
   return (
-    <>
+    <div className="landing">
       <div className="rgb-bar" aria-hidden="true" />
       <nav className="top" aria-label="Main">
         <div className="inner">
-          <a href="#home" className="brand">Delegate AI</a>
+          <Link href="/" className="brand"><span className="logo" aria-hidden="true">D</span>Delegate AI</Link>
           <div className="links">
-            <a href="#tools">Tools</a>
-            <a href="#about">About</a>
-            <a href="#dashboard">Dashboard</a>
-            <a href="#settings">Settings</a>
+            <a href="#agents">Agents</a>
+            <a href="#how">How it works</a>
+            <a href="#rule">The golden rule</a>
           </div>
-          {clerkEnabled && <div className="auth-slot"><NavAuth /></div>}
+          <div className="nav-right">
+            {clerkEnabled && <NavAuth />}
+            <Link href="/dashboard" className="btn small">Open the app</Link>
+          </div>
         </div>
       </nav>
 
       <main>
         <section className="hero" id="home">
           <h1>The AI argues.<br />The student thinks.</h1>
-          <p>Sharpen your Model UN skills with three focused agents that challenge, question and score — never write for you.</p>
-          <a href="#tools" className="cta">Start practising</a>
+          <p>Sharpen your Model UN skills with three focused agents that challenge, question and score you — and never write for you.</p>
+          <div className="btn-row" style={{ justifyContent: "center", marginTop: 0 }}>
+            <Link href="/practice/debate" className="cta">Start a practice debate</Link>
+            <Link href="/dashboard" className="cta ghost">See the dashboard</Link>
+          </div>
         </section>
 
-        <section id="features">
+        <section id="agents">
           <div className="container">
-            <h2>Why delegates use it</h2>
-            <p className="section-sub">Real practice without the AI doing the work for you.</p>
+            <h2>Three agents, one job: make you sharper</h2>
+            <p className="section-sub">Real conference practice without the AI doing the work for you.</p>
             <div className="grid">
-              {FEATURES.map(([title, text]) => (
-                <div className="card" key={title}><h3>{title}</h3><p>{text}</p></div>
+              {AGENTS.map((a) => (
+                <Link key={a.href} href={a.href} className="card agent-card">
+                  <h3>{a.title}</h3>
+                  <p>{a.text}</p>
+                  <p className="never">{a.never}</p>
+                  <span className="go">Try it →</span>
+                </Link>
               ))}
             </div>
           </div>
         </section>
 
-        <section id="tools" className="alt">
+        <section id="how" className="alt">
           <div className="container">
-            <h2>Practice tools</h2>
-            <p className="section-sub">Choose an agent and get immediate feedback.</p>
-            {signInRequired && <SignInNotice />}
-            <Tools />
+            <h2>How it works</h2>
+            <p className="section-sub">Free to use. No account needed.</p>
+            <ol className="steps">
+              {STEPS.map(([title, text], i) => (
+                <li key={title} className="card"><span className="step-n">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        <section id="about">
-          <div className="container">
-            <h2>About us</h2>
-            <p className="section-sub">Built for Model UN students who want to get sharper, not lazier.</p>
-            <div className="narrow prose">
-              <p>Delegate AI was created so delegates can practise under pressure without an AI writing their speeches for them.</p>
-              <p>Every agent follows one golden rule: the AI argues, questions and scores — the student thinks and writes. Guardrails stop the AI from handing over sample wording, and any feedback that tries is blocked.</p>
-              <p>The three tools cover the core of conference preparation: attacking weak points, checking research and receiving a structured chair score. Results can be saved in your browser so you can review what improved between conferences.</p>
-              <p>This is a student-focused project. It is not a replacement for research or for writing your own positions — it is a sparring partner that makes you better at both.</p>
-            </div>
-          </div>
-        </section>
-
-        <section id="dashboard" className="alt">
-          <div className="container">
-            <h2>Your dashboard</h2>
-            <p className="section-sub">Saved sessions (stored only in this browser).</p>
-            <Dashboard />
-          </div>
-        </section>
-
-        <section id="settings">
-          <div className="container">
-            <h2>Account &amp; settings</h2>
-            <p className="section-sub">Manage your account and data.</p>
-            <div className="narrow" style={{ maxWidth: 640 }}>
-              <div className="card" style={{ marginBottom: "1rem" }}>
-                <h3>Account</h3>
-                {clerkEnabled
-                  ? <AccountCard required={signInRequired} />
-                  : <p>Accounts are not available on this site yet. Every tool works without one.</p>}
-              </div>
-              <div className="card">
-                <h3>Data</h3>
-                <p>Saved sessions stay in this browser’s local storage. They are not uploaded and do not follow you to another device.</p>
-                <DataSettings />
-              </div>
-            </div>
+        <section id="rule">
+          <div className="container narrow prose">
+            <h2>The golden rule</h2>
+            <p className="section-sub">The AI argues, questions and scores. The student thinks and writes.</p>
+            <p>Every agent follows it. If you ask the AI to write your answer, it refuses before the request reaches the model, and you answer the question yourself. If the AI ever tries to hand you wording — “you could say…”, a sample answer, a long quoted passage — that reply is regenerated, and blocked if it breaks the rule again.</p>
+            <p>Delegate AI is a sparring partner, not a ghostwriter. It is not a replacement for research or for writing your own positions: it makes you better at both.</p>
+            <div className="btn-row" style={{ justifyContent: "center" }}><Link href="/dashboard" className="btn">Open the app</Link></div>
           </div>
         </section>
       </main>
@@ -107,8 +90,7 @@ export default function Home() {
         <p>Only essential cookies (for sign-in) and local storage (for saved sessions) are used. No tracking or ads.</p>
         <p>Text you submit is sent to an AI provider to generate feedback. Do not paste personal information. · v{AGENT_VERSION}</p>
       </footer>
-
       <CookieBanner />
-    </>
+    </div>
   );
 }

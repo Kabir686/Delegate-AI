@@ -5,7 +5,7 @@ import { clerkEnabled, clerkPublishableKey } from "@/lib/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Delegate AI · Model UN practice that makes you think",
+  title: { default: "Delegate AI · Model UN practice that makes you think", template: "%s · Delegate AI" },
   description:
     "Three Model UN practice agents that challenge your speech, check your research and score you like a chair. The AI argues. The student thinks.",
   openGraph: {

@@ -7,7 +7,7 @@ import OpenAI from "openai";
 import { config, ConfigError } from "./config";
 
 export type Message = { role: "system" | "user" | "assistant"; content: string };
-export type Purpose = "analyse" | "chair_score" | "check_claims";
+export type Purpose = "analyse" | "chair_score" | "check_claims" | "debate" | "debrief";
 
 let client: OpenAI | null = null;
 
@@ -21,7 +21,7 @@ function getClient(): OpenAI {
 }
 
 export async function askModel(messages: Message[], purpose: Purpose, temperature = 0.7): Promise<string> {
-  if (config.provider === "mock") return mockReply(purpose);
+  if (config.provider === "mock") return mockReply(messages, purpose);
   if (config.provider !== "api") {
     throw new ConfigError(`PROVIDER must be "api" or "mock" (it is "${config.provider}").`);
   }
@@ -64,7 +64,35 @@ export async function askJson(messages: Message[], purpose: Purpose, requiredKey
 // ---------------------------------------------------------------------------
 // Mock mode - pretend AI replies so the site runs with no key.
 // ---------------------------------------------------------------------------
-function mockReply(purpose: Purpose): string {
+const MOCK_DEBATE = [
+  "Honourable delegate of Egypt, you speak of a 'fair share'. Which agreement defines that share, and why should Ethiopia be bound by a treaty it never signed?",
+  "That does not answer my question. Name the treaty and the year.",
+  "Noted. Next: you claim the dam threatens millions. By what percentage will flow to Egypt drop, and what is your source?",
+  "Egypt says it is open to dialogue. What exact filling schedule would Egypt accept?",
+  "And if Ethiopia accepted that schedule, which body would settle disputes in a drought year?",
+  "Final point: why should this Council treat a regional water dispute as a threat to international peace and security?",
+];
+
+function mockReply(messages: Message[], purpose: Purpose): string {
+  if (purpose === "debate") {
+    const turn = messages.filter((m) => m.role === "assistant").length;
+    return MOCK_DEBATE[Math.min(turn, MOCK_DEBATE.length - 1)];
+  }
+  if (purpose === "debrief") {
+    return [
+      "1. Defended well",
+      "- You stayed calm and kept to your country's position throughout.",
+      "",
+      "2. Still weak",
+      "- 'Fair share': you could not name a treaty or a year.",
+      "- No data behind the 'millions threatened' claim.",
+      "",
+      "3. Research next",
+      "- The 1959 Nile Waters Agreement: who signed it, and who did not.",
+      "- Independent estimates of the dam's effect on downstream flow.",
+      "- The 2015 Declaration of Principles and what Egypt agreed to.",
+    ].join("\n");
+  }
   if (purpose === "analyse") {
     return JSON.stringify({
       weak_points: [
