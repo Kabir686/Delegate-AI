@@ -10,6 +10,9 @@ export function GET() {
     status: "ok",
     version: AGENT_VERSION,
     provider: config.provider,
+    ai: config.demo
+      ? "DEMO MODE: fixed example replies. Set PROVIDER=api, API_KEY and MODEL for real results."
+      : "real model",
     model_set: Boolean(config.model),
     api_key_set: Boolean(config.apiKey),
     sign_in: clerkEnabled ? (config.requireSignIn ? "required" : "optional") : "off",

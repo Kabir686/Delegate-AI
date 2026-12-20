@@ -6,6 +6,7 @@ import { callApi } from "@/lib/client";
 import { loadProfile, type Profile } from "@/lib/profile";
 import { SAMPLE } from "@/lib/samples";
 import { saveSession, type ToolId } from "@/lib/sessions";
+import { DemoResultNotice } from "./DemoNotice";
 import { ResultView, TOOL_NAMES } from "./Results";
 
 export type Field = {
@@ -81,8 +82,10 @@ export default function ToolForm({ tool, endpoint, fields, action, makeBody, mak
     }
   }
 
+  const isDemo = Boolean((state.data as { demo?: boolean } | undefined)?.demo);
+
   function save() {
-    if (state.status !== "done") return;
+    if (state.status !== "done" || isDemo) return;
     const id = saveSession(tool, state.title ?? TOOL_NAMES[tool], state.data);
     if (id) setState((s) => ({ ...s, savedId: id }));
   }
@@ -105,12 +108,13 @@ export default function ToolForm({ tool, endpoint, fields, action, makeBody, mak
         {state.status === "done" && (
           <div className="result">
             <h3>Result</h3>
+            {isDemo && <DemoResultNotice />}
             <ResultView tool={tool} data={state.data} />
-            <div className="btn-row">
+            {!isDemo && <div className="btn-row">
               {state.savedId
                 ? <><button type="button" className="btn" disabled>Saved ✓</button><Link className="btn secondary" href="/dashboard">See your progress</Link></>
                 : <button type="button" className="btn" onClick={save}>Save this result</button>}
-            </div>
+            </div>}
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import AppNav from "@/components/AppNav";
 import { NavAuth, SignInNotice } from "@/components/Auth";
 import CookieBanner from "@/components/CookieBanner";
+import { DemoBanner } from "@/components/DemoNotice";
 import { clerkEnabled, config } from "@/lib/config";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -20,6 +21,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </header>
         )}
         <main className="content">
+          {config.demo && <DemoBanner />}
           {clerkEnabled && config.requireSignIn && <SignInNotice />}
           {children}
         </main>

@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { callApi } from "@/lib/client";
 import { SAMPLE } from "@/lib/samples";
 import { saveSession } from "@/lib/sessions";
+import { DemoResultNotice } from "./DemoNotice";
 import { Analyse } from "./Results";
 import { CONTEXT_FIELDS, FormField, useFormValues, type Field } from "./ToolForm";
 
@@ -37,6 +38,7 @@ export default function DebateRoom() {
   const [waiting, setWaiting] = useState(false);
   const [debrief, setDebrief] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [demo, setDemo] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
 
   const ctx = { country: values.country?.trim(), opponent: values.opponent?.trim(), committee: values.committee?.trim(), topic: values.topic?.trim() };
@@ -52,7 +54,8 @@ export default function DebateRoom() {
     if (gaps.length) return setError(`Please fill in: ${gaps.join(", ")}.`);
     setError(""); setStage("analysing"); setLines([]); setDebrief(""); setSavedId(null);
     try {
-      const { weak_points } = await callApi<{ weak_points: WeakPoint[] }>("/api/analyse", { ...ctx, speech: values.speech.trim() });
+      const { weak_points, demo: isDemo } = await callApi<{ weak_points: WeakPoint[]; demo?: boolean }>("/api/analyse", { ...ctx, speech: values.speech.trim() });
+      setDemo(Boolean(isDemo));
       if (!weak_points?.length) throw new Error("No weak points were found. Try a longer speech.");
       setPoints(weak_points);
       const first = await callApi<{ reply: string }>("/api/debate", { ...ctx, level, weak_points, transcript: [] });
@@ -96,6 +99,7 @@ export default function DebateRoom() {
   }
 
   function save() {
+    if (demo) return;
     const id = saveSession("debate", `${ctx.country} vs ${ctx.opponent}`, {
       ctx, level, weak_points: points, transcript: lines.filter((l) => l.role !== "coach"), debrief,
     });
@@ -140,6 +144,7 @@ export default function DebateRoom() {
         </div>
       </div>
 
+      {demo && <DemoResultNotice />}
       <div className="chat-log card" ref={logRef} aria-live="polite">
         {lines.map((l, i) => (
           <div key={i} className={`bubble ${l.role === "user" ? "me" : l.role === "coach" ? "coach" : "them"} ${l.refused ? "refused" : ""}`}>
@@ -184,7 +189,7 @@ export default function DebateRoom() {
           <h3 style={{ marginTop: "1.5rem" }}>The weak points {ctx.opponent} targeted</h3>
           <Analyse data={{ weak_points: points }} />
           <div className="btn-row">
-            {savedId
+            {demo ? null : savedId
               ? <><button type="button" className="btn" disabled>Saved ✓</button><Link href="/history" className="btn secondary">Open history</Link></>
               : <button type="button" className="btn" onClick={save}>Save this debate</button>}
             <button type="button" className="btn secondary" onClick={() => { setStage("setup"); setLines([]); }}>New debate</button>

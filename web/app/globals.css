@@ -242,6 +242,10 @@ figcaption { font-weight: 600; }
 .tool-tag { justify-self: start; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.6rem; border-radius: 980px; background: var(--bg-secondary); color: var(--text-secondary); }
 .tool-tag.t-debate, .tool-tag.t-score, .tool-tag.t-research { background: var(--accent-soft); color: #0058b0; }
 
+/* Demo mode */
+.demo-banner { background: #fff4e5; border: 1px solid #f5c37a; color: #6b4000; border-radius: 12px; padding: 0.75rem 1rem; font-size: 0.9rem; }
+.demo-banner code { background: rgba(0,0,0,0.06); padding: 0.05rem 0.35rem; border-radius: 5px; font-size: 0.85em; }
+
 /* Cookie notice */
 .cookie-banner { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 1rem 1.5rem; border-radius: 14px; display: flex; align-items: center; gap: 1rem; width: max-content; max-width: min(90%, 640px); z-index: 200; box-shadow: 0 8px 30px rgba(0,0,0,0.2); }
 .cookie-banner button { background: white; color: var(--text); border: none; padding: 0.4rem 1rem; border-radius: 980px; cursor: pointer; font-weight: 500; font-family: inherit; }

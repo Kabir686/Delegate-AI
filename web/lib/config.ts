@@ -3,8 +3,20 @@
  * Environment Variables, locally: .env.local). Nothing secret is in the code.
  */
 
+/**
+ * PROVIDER=api uses a real AI model; PROVIDER=mock returns fixed example
+ * replies (no key needed). If PROVIDER is not set, a real model is used
+ * whenever API_KEY is set, so a deployment never shows fake results by accident.
+ */
+export function resolveProvider(env: Record<string, string | undefined>): string {
+  return (env.PROVIDER || "").trim().toLowerCase() || (env.API_KEY?.trim() ? "api" : "mock");
+}
+const provider = resolveProvider(process.env);
+
 export const config = {
-  provider: (process.env.PROVIDER || "mock").toLowerCase(),
+  provider,
+  /** True when results are fixed examples, not an analysis of the student's text. */
+  demo: provider === "mock",
   apiKey: process.env.API_KEY || "",
   model: process.env.MODEL || "",
   baseUrl: process.env.BASE_URL || undefined,

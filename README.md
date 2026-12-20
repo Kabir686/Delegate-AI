@@ -56,7 +56,7 @@ Other commands: `npm test` (18 checks), `npm run lint` (type check), `npm run bu
 
    | Name | Value |
    |---|---|
-   | `PROVIDER` | `api` (or `mock` for a demo with fake replies) |
+   | `PROVIDER` | `api` for real results. Optional: when it is missing, a real model is used as soon as `API_KEY` is set. `mock` = demo mode |
    | `API_KEY` | your AI provider key |
    | `MODEL` | e.g. `gpt-4o-mini` |
    | `BASE_URL` | only for Mistral, Gemini or another OpenAI-compatible provider |
@@ -67,7 +67,10 @@ Other commands: `npm test` (18 checks), `npm run lint` (type check), `npm run bu
    Sign-in appears only when **both** Clerk keys are set. Keys live only in
    these variables, never in the code.
 4. **Redeploy** after adding or changing variables (Deployments → ⋯ → Redeploy).
-5. Open `https://<your-site>/api/health`. It shows which settings are in place
+5. Open `https://<your-site>/api/health`. `"ai": "real model"` means results are real.
+   If it says `DEMO MODE`, every tool returns the same fixed example about Egypt
+   and the Nile, whatever you paste in (the site also shows a yellow banner).
+   It also shows which settings are in place
    (never their values), e.g. `"api_key_set": true, "sign_in": "optional"`.
 
 Each tool can run for up to 60 seconds on Vercel, so slower AI models do not time out.

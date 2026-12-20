@@ -50,7 +50,9 @@ export async function handle<T extends z.ZodType>(req: Request, schema: T, run: 
   }
 
   try {
-    return NextResponse.json(await run(parsed.data));
+    const result = await run(parsed.data);
+    // Tell the page when these are fixed demo replies, so it can say so.
+    return NextResponse.json(result && typeof result === "object" ? { ...result, demo: config.demo } : result);
   } catch (err) {
     if (err instanceof ConfigError) {
       console.error("Configuration error:", err.message);

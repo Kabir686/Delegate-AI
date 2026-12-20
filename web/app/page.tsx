@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { NavAuth } from "@/components/Auth";
 import CookieBanner from "@/components/CookieBanner";
-import { clerkEnabled } from "@/lib/config";
+import { DemoBanner } from "@/components/DemoNotice";
+import { clerkEnabled, config } from "@/lib/config";
 import { AGENT_VERSION } from "@/lib/prompts";
 
 const AGENTS = [
@@ -36,6 +37,7 @@ export default function Home() {
       </nav>
 
       <main>
+        {config.demo && <div className="container" style={{ padding: "1rem 1.5rem 0" }}><DemoBanner /></div>}
         <section className="hero" id="home">
           <h1>The AI argues.<br />The student thinks.</h1>
           <p>Sharpen your Model UN skills with three focused agents that challenge, question and score you — and never write for you.</p>

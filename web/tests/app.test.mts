@@ -11,6 +11,21 @@ const debriefRoute = await import("../app/api/debrief/route");
 const { summarise, scoreHistory, criteriaProgress } = await import("../lib/stats");
 const { parseSessions, normalise } = await import("../lib/sessions");
 const { WRITE_FOR_ME } = await import("../lib/guardrails");
+const { resolveProvider } = await import("../lib/config");
+const analyseRoute = await import("../app/api/analyse/route");
+
+test("a real model is used whenever an API key is set", () => {
+  assert.equal(resolveProvider({ API_KEY: "sk-123" }), "api");          // PROVIDER forgotten
+  assert.equal(resolveProvider({}), "mock");                             // nothing set: demo
+  assert.equal(resolveProvider({ PROVIDER: " API " }), "api");
+  assert.equal(resolveProvider({ PROVIDER: "mock", API_KEY: "sk-1" }), "mock"); // explicit demo wins
+});
+
+test("demo replies are labelled as demo", async () => {
+  const res = await analyseRoute.POST(post({ country: "Egypt", opponent: "Ethiopia", committee: "SC", topic: "GERD",
+    speech: "A speech about something else entirely, long enough to pass." }));
+  assert.equal((await res.json()).demo, true);
+});
 
 const post = (body: unknown) => new Request("http://localhost/api", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
