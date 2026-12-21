@@ -1,7 +1,8 @@
 /**
- * The ONE place that talks to an AI model. Any OpenAI-compatible provider
- * works (OpenAI, Mistral, Gemini...): set PROVIDER=api, API_KEY, MODEL and,
- * if needed, BASE_URL. PROVIDER=mock gives fake replies and needs no key.
+ * The ONE place that talks to an AI model. Perplexity (Responses API) and any
+ * OpenAI-compatible provider (OpenAI, Mistral, Gemini...) work: set
+ * PROVIDER=api, API_KEY, MODEL and, if needed, BASE_URL (and API_STYLE).
+ * PROVIDER=mock gives fake replies and needs no key.
  */
 import OpenAI from "openai";
 import { config, ConfigError } from "./config";
@@ -25,10 +26,68 @@ export async function askModel(messages: Message[], purpose: Purpose, temperatur
   if (config.provider !== "api") {
     throw new ConfigError(`PROVIDER must be "api" or "mock" (it is "${config.provider}").`);
   }
-  const res = await getClient().chat.completions.create({ model: config.model, messages: tidyMessages(messages), temperature });
-  const content = cleanReply(res.choices[0]?.message?.content ?? "");
+  const tidy = tidyMessages(messages);
+  const raw = config.apiStyle === "responses"
+    ? await askResponses(tidy, temperature)
+    : await askChat(tidy, temperature);
+  const content = cleanReply(raw);
   if (!content) throw new Error("The AI model returned an empty reply.");
   return content;
+}
+
+async function askChat(messages: Message[], temperature: number): Promise<string> {
+  const res = await getClient().chat.completions.create({ model: config.model, messages, temperature });
+  return res.choices[0]?.message?.content ?? "";
+}
+
+/** Where the Responses API lives: BASE_URL with or without /v1 works. */
+export function responsesUrl(baseUrl = "https://api.perplexity.ai"): string {
+  return `${baseUrl.replace(/\/+$/, "").replace(/\/v1$/, "")}/v1/responses`;
+}
+
+/**
+ * The Responses API (POST /v1/responses), which Perplexity now requires.
+ * The system prompt goes in `instructions`, the conversation in `input`.
+ */
+async function askResponses(messages: Message[], temperature: number): Promise<string> {
+  if (!config.apiKey) throw new ConfigError("No API_KEY is set. Add it in the Vercel environment variables.");
+  if (!config.model) throw new ConfigError("No MODEL is set. Add it in the Vercel environment variables.");
+  const instructions = messages.filter((m) => m.role === "system").map((m) => m.content).join("\n\n");
+  const input = messages.filter((m) => m.role !== "system").map(({ role, content }) => ({ role, content }));
+
+  let res: Response;
+  try {
+    res = await fetch(responsesUrl(config.baseUrl), {
+      method: "POST",
+      headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: config.model, input, ...(instructions && { instructions }), temperature }),
+      signal: AbortSignal.timeout(50_000),
+    });
+  } catch (err) {
+    const timedOut = err instanceof Error && err.name === "TimeoutError";
+    throw new Error(timedOut ? "The AI model took too long to answer." : "Could not reach the AI provider.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const message = String(data?.error?.message || data?.detail || res.statusText || "unknown error");
+    console.error("AI provider error", res.status, message);
+    if (res.status === 401) throw new ConfigError("The AI provider rejected API_KEY. Check the key in the Vercel environment variables.");
+    if (res.status === 400 && /model/i.test(message)) throw new ConfigError(`The AI provider does not accept MODEL "${config.model}": ${message}`);
+    throw new Error(`The AI provider returned an error (${res.status}): ${message}`);
+  }
+  return responseText(data);
+}
+
+/** The reply text from a Responses API result: output_text, or the message parts in output. */
+export function responseText(data: unknown): string {
+  const d = data as { output_text?: unknown; output?: { type?: string; content?: { type?: string; text?: unknown }[] }[] } | null;
+  if (typeof d?.output_text === "string" && d.output_text) return d.output_text;
+  return (d?.output ?? [])
+    .filter((item) => item.type === "message")
+    .flatMap((item) => item.content ?? [])
+    .filter((part) => part.type === "output_text" && typeof part.text === "string")
+    .map((part) => part.text as string)
+    .join("");
 }
 
 /**

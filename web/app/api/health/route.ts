@@ -13,7 +13,8 @@ export function GET() {
     ai: config.demo
       ? "DEMO MODE: fixed example replies. Set PROVIDER=api, API_KEY and MODEL for real results."
       : "real model",
-    model_set: Boolean(config.model),
+    model: config.model || null,
+    api_style: config.demo ? null : config.apiStyle,
     api_key_set: Boolean(config.apiKey),
     sign_in: clerkEnabled ? (config.requireSignIn ? "required" : "optional") : "off",
     ...(clerkEnabled ? {} : { sign_in_off_because: clerkProblem }),

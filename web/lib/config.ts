@@ -13,13 +13,28 @@ export function resolveProvider(env: Record<string, string | undefined>): string
 }
 const provider = resolveProvider(process.env);
 
+/**
+ * Which request format the AI provider speaks:
+ *   "responses" - the Responses API (POST /v1/responses). Perplexity needs
+ *                 this: it no longer accepts chat completions.
+ *   "chat"      - chat completions (OpenAI, Mistral, Gemini...).
+ * API_STYLE sets it; otherwise Perplexity gets "responses" and others "chat".
+ */
+export function resolveApiStyle(env: Record<string, string | undefined>): "responses" | "chat" {
+  const style = (env.API_STYLE || "").trim().toLowerCase();
+  if (style === "responses" || style === "chat") return style;
+  return /perplexity\.ai/i.test(env.BASE_URL || "") ? "responses" : "chat";
+}
+const clean = (v?: string) => (v ?? "").trim().replace(/^["']|["']$/g, "").trim();
+
 export const config = {
   provider,
   /** True when results are fixed examples, not an analysis of the student's text. */
   demo: provider === "mock",
-  apiKey: process.env.API_KEY || "",
-  model: process.env.MODEL || "",
-  baseUrl: process.env.BASE_URL || undefined,
+  apiKey: clean(process.env.API_KEY),
+  model: clean(process.env.MODEL),
+  baseUrl: clean(process.env.BASE_URL).replace(/\/+$/, "") || undefined,
+  apiStyle: resolveApiStyle(process.env),
   requireSignIn: (process.env.REQUIRE_SIGN_IN || "").toLowerCase() === "true",
 };
 

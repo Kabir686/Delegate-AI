@@ -145,3 +145,26 @@ test("replies lose citation markers and hidden reasoning", () => {
   assert.equal(cleanReply('{"a": [1], "b":[2,3], "t":"Nile [4]"}'), '{"a": [1], "b":[2,3], "t":"Nile"}');
   assert.equal(cleanReply("Answer <think>unfinished"), "Answer");
 });
+
+const { responsesUrl, responseText } = await import("../lib/llm");
+const { resolveApiStyle } = await import("../lib/config");
+
+test("Perplexity uses the Responses API, other providers chat completions", () => {
+  assert.equal(resolveApiStyle({ BASE_URL: "https://api.perplexity.ai" }), "responses");
+  assert.equal(resolveApiStyle({ BASE_URL: "https://api.perplexity.ai/v1/" }), "responses");
+  assert.equal(resolveApiStyle({}), "chat");
+  assert.equal(resolveApiStyle({ BASE_URL: "https://api.mistral.ai/v1" }), "chat");
+  assert.equal(resolveApiStyle({ BASE_URL: "https://api.perplexity.ai", API_STYLE: "chat" }), "chat");
+  assert.equal(responsesUrl("https://api.perplexity.ai"), "https://api.perplexity.ai/v1/responses");
+  assert.equal(responsesUrl("https://api.perplexity.ai/v1"), "https://api.perplexity.ai/v1/responses");
+  assert.equal(responsesUrl(), "https://api.perplexity.ai/v1/responses");
+});
+
+test("the reply text is read from a Responses API result", () => {
+  assert.equal(responseText({ output_text: "Hi" }), "Hi");
+  assert.equal(responseText({ output: [
+    { type: "search_results", results: [] },
+    { type: "message", content: [{ type: "output_text", text: "Which " }, { type: "output_text", text: "treaty?" }] },
+  ] }), "Which treaty?");
+  assert.equal(responseText(null), "");
+});
