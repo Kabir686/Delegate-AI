@@ -60,7 +60,7 @@ async function askResponses(messages: Message[], temperature: number): Promise<s
     res = await fetch(responsesUrl(config.baseUrl), {
       method: "POST",
       headers: { Authorization: `Bearer ${config.apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: config.model, input, ...(instructions && { instructions }), temperature }),
+      body: JSON.stringify({ ...modelFields(config.model), input, ...(instructions && { instructions }), temperature }),
       signal: AbortSignal.timeout(50_000),
     });
   } catch (err) {
@@ -72,10 +72,45 @@ async function askResponses(messages: Message[], temperature: number): Promise<s
     const message = String(data?.error?.message || data?.detail || res.statusText || "unknown error");
     console.error("AI provider error", res.status, message);
     if (res.status === 401) throw new ConfigError("The AI provider rejected API_KEY. Check the key in the Vercel environment variables.");
-    if (res.status === 400 && /model/i.test(message)) throw new ConfigError(`The AI provider does not accept MODEL "${config.model}": ${message}`);
+    if (res.status === 400 && /model/i.test(message)) {
+      const models = await listModels();
+      throw new ConfigError(
+        `The AI provider does not accept MODEL "${config.model}" (${message}).` +
+          (models.length
+            ? ` Models your key can use: ${models.join(", ")}.`
+            : " Use a preset such as sonar-pro, or a model written as provider/model, e.g. openai/gpt-4o."),
+      );
+    }
     throw new Error(`The AI provider returned an error (${res.status}): ${message}`);
   }
   return responseText(data);
+}
+
+/**
+ * How MODEL is sent to the Responses API. Perplexity takes either a model in
+ * provider/model form ("openai/gpt-4o"), a fallback list of those (comma
+ * separated in MODEL, at most 5), or a preset name without a slash
+ * ("sonar-pro", "sonar-reasoning").
+ */
+export function modelFields(model: string): { model: string } | { models: string[] } | { preset: string } {
+  const names = model.split(",").map((m) => m.trim()).filter(Boolean);
+  if (names.length > 1) return { models: names.slice(0, 5) };
+  return model.includes("/") ? { model } : { preset: model };
+}
+
+/** The model names the provider offers (GET /v1/models), or [] if it cannot say. */
+export async function listModels(): Promise<string[]> {
+  try {
+    const res = await fetch(responsesUrl(config.baseUrl).replace(/\/responses$/, "/models"), {
+      headers: { Authorization: `Bearer ${config.apiKey}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { data?: { id?: unknown }[] };
+    return (data.data ?? []).map((m) => m.id).filter((id): id is string => typeof id === "string").slice(0, 40);
+  } catch {
+    return [];
+  }
 }
 
 /** The reply text from a Responses API result: output_text, or the message parts in output. */

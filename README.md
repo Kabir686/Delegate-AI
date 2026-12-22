@@ -44,7 +44,7 @@ cp .env.example .env.local        # PROVIDER=mock works with no key
 npm run dev                       # open http://localhost:3000
 ```
 
-Other commands: `npm test` (24 checks), `npm run lint` (type check), `npm run build`.
+Other commands: `npm test` (25 checks), `npm run lint` (type check), `npm run build`.
 
 ## Deploy on Vercel
 
@@ -58,7 +58,7 @@ Other commands: `npm test` (24 checks), `npm run lint` (type check), `npm run bu
    |---|---|
    | `PROVIDER` | `api` (`mock` = demo mode with fixed example replies) |
    | `API_KEY` | your Perplexity key, `pplx-...` (perplexity.ai → Settings → API) |
-   | `MODEL` | `sonar` (cheapest) or `sonar-pro` |
+   | `MODEL` | `sonar-pro` (a Perplexity preset). Or a model written as provider/model, e.g. `openai/gpt-4o`. If it is not accepted, the error lists the models your key can use |
    | `BASE_URL` | `https://api.perplexity.ai` |
    | `API_STYLE` | optional, leave it out. Perplexity automatically uses its newer Responses API (`/v1/responses`); other providers use chat completions. Set `responses` or `chat` only to force one |
    | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | from Clerk → API keys (`pk_live_...` or `pk_test_...`) |

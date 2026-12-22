@@ -168,3 +168,11 @@ test("the reply text is read from a Responses API result", () => {
   ] }), "Which treaty?");
   assert.equal(responseText(null), "");
 });
+
+const { modelFields } = await import("../lib/llm");
+
+test("MODEL becomes a preset, a model or a fallback list", () => {
+  assert.deepEqual(modelFields("sonar-pro"), { preset: "sonar-pro" });
+  assert.deepEqual(modelFields("openai/gpt-4o"), { model: "openai/gpt-4o" });
+  assert.deepEqual(modelFields("openai/gpt-4o, xai/grok-4-1"), { models: ["openai/gpt-4o", "xai/grok-4-1"] });
+});
